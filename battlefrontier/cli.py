@@ -20,9 +20,43 @@ from battlefrontier.runner.results_db import ResultsDB
 def _cmd_swap_search(args: argparse.Namespace) -> int:
     """task 130：换卡搜索器（单卡替换扫描 + 筛选→确认两阶段 + 排序输出）。
 
+    task 166：`--list-only` 只列锁定底板的邻域短清单，不开对局。
     方法论设计文档 docs/digs/2026-11-14-deck-swap-search-design.md；
-    输出带「自对局先验」限定语头注；零 Agent/DSL/引擎行为变更。
+    搜索输出带「自对局先验」限定语头注；零 Agent/DSL/引擎行为变更。
     """
+    if args.list_only:
+        if args.vs_deck or args.budget is not None:
+            print("[swap-search 失败] --list-only 与 --vs / --budget 互斥")
+            return 1
+        if not args.field_from or not args.field_to or not args.pool:
+            print("[swap-search 失败] --list-only 需要 "
+                  "--field-from、--field-to、--pool")
+            return 1
+        from battlefrontier.report.shortlist import HEADER, run_list_only
+
+        db_path = args.db or load_db_path()
+        tail = args.deck.split(":")[-1]
+        out = args.out or str(Path("results") / f"shortlist-{tail}")
+        try:
+            rep = run_list_only(
+                deck_id=args.deck, db_path=db_path,
+                date_from=args.field_from, date_to=args.field_to,
+                pool_path=args.pool, out_dir=out, cards_dir=args.cards_dir,
+                top_k=args.top_k, tech=tuple(args.tech or ()),
+                seed_start=args.seed_start, matrix_snap=args.matrix_snap)
+        except ValueError as e:
+            print(f"[swap-search 失败] {e}")
+            return 1
+        print(f"[list-only] {rep['family_size']} 条候选，"
+              f"omitted {rep['omitted']}，"
+              f"对照表 {rep['population']['n_lists']}，写入 {out}")
+        print(HEADER)
+        return 0
+
+    if not args.vs_deck or args.budget is None:
+        print("[swap-search 失败] 缺少 --vs 或 --budget")
+        return 1
+
     from battlefrontier.report.swap_search import (
         format_swap_search,
         run_swap_search,
@@ -32,11 +66,12 @@ def _cmd_swap_search(args: argparse.Namespace) -> int:
     stem = (f"swap-search-{args.deck.split(':')[-1]}"
             f"-vs-{args.vs_deck.split(':')[-1]}")
     results = args.results or str(Path("results") / f"{stem}.db")
+    seed_start = 470000 if args.seed_start is None else args.seed_start
     try:
         rep = run_swap_search(
             deck_id=args.deck, vs_id=args.vs_deck, budget=args.budget,
             db_path=db_path, results_path=results,
-            seed_start=args.seed_start, confirm_top=args.confirm_top,
+            seed_start=seed_start, confirm_top=args.confirm_top,
             screen_games=args.screen_games, confirm_games=args.confirm_games,
             top_n=args.top_n, include=tuple(args.include),
             workers=args.workers, cards_dir=args.cards_dir)
@@ -1228,12 +1263,31 @@ def main(argv: list[str] | None = None) -> int:
                       help="ptcg-cn.db 路径（--deck-id 真实装配时必需；缺省读 local.yml）")
     pt_p.add_argument("--net-forward", type=int, default=0, metavar="N",
                       help="附测 policy 纯 numpy 前向微基准 N 次（需 --policy）")
-    ss_p = sub.add_parser("swap-search",
-                          help="换卡搜索器（task 130）：单卡替换扫描 + 筛选→确认两阶段 + 排序输出")
+    ss_p = sub.add_parser(
+        "swap-search",
+        help="换卡搜索器（task 130）或邻域短清单（task 166 --list-only，零对局）")
     ss_p.add_argument("--deck", required=True, help="被优化卡组 deck_id（换出侧）")
-    ss_p.add_argument("--vs", dest="vs_deck", required=True, help="对手卡组 deck_id")
-    ss_p.add_argument("--budget", type=int, required=True,
-                      help="总预算（局）：60%% 筛选档 + 40%% 确认档（设计文档 §3.1）")
+    ss_p.add_argument("--vs", dest="vs_deck", default=None,
+                      help="对手卡组 deck_id（搜索模式必填；与 --list-only 互斥）")
+    ss_p.add_argument("--budget", type=int, default=None,
+                      help="总预算（局）：60%% 筛选档 + 40%% 确认档（设计文档 §3.1）；"
+                           "搜索模式必填，与 --list-only 互斥")
+    ss_p.add_argument("--list-only", action="store_true",
+                      help="只列锁定底板的邻域一换一短清单，不开对局（task 166）")
+    ss_p.add_argument("--field-from", default=None,
+                      help="合格场窗起点（--list-only 必填）")
+    ss_p.add_argument("--field-to", default=None,
+                      help="合格场窗终点含（--list-only 必填）")
+    ss_p.add_argument("--pool", default=None,
+                      help="卡池 YAML（--list-only 必填；底板 archetype 须在池内）")
+    ss_p.add_argument("--top-k", type=int, default=5,
+                      help="短清单条数（默认 5，上限 8；仅 --list-only）")
+    ss_p.add_argument("--tech", action="append", default=[],
+                      help="Owner 点名一换一「换出 [out_id] → 换入 [in_id]」，可多次")
+    ss_p.add_argument("--matrix-snap", default=None,
+                      help="prep 骨架用的 matchup 快照（与 --seed-start 同进同退）")
+    ss_p.add_argument("--out", default=None,
+                      help="短清单目录（默认 results/shortlist-<deck 末段>/）")
     ss_p.add_argument("--confirm-top", type=int, default=3, help="确认档候选数（默认 3）")
     ss_p.add_argument("--screen-games", type=int, default=None,
                       help="筛选档局数/格（缺省按预算推导，下限 60）")
@@ -1243,7 +1297,8 @@ def main(argv: list[str] | None = None) -> int:
                       help="候选源：同 archetype 邻近卡组高频单卡 top-N（默认 12）")
     ss_p.add_argument("--include", action="append", default=[],
                       help="额外换入候选「卡名 [card_id]」可多次（败因触发件手填）")
-    ss_p.add_argument("--seed-start", type=int, default=470000, help="种子锚点（筛选档）")
+    ss_p.add_argument("--seed-start", type=int, default=None,
+                      help="种子锚点（搜索模式缺省 470000；--list-only 给出才写 prep yml）")
     ss_p.add_argument("--results", default=None,
                       help="结果库路径（默认 results/swap-search-<deck>-<vs>.db）")
     ss_p.add_argument("--db", default=None,

@@ -45,6 +45,7 @@
 
 ### Changed
 
+- `bfsim matchup-snap` 取消静默日历默认窗（task 168）：`--from` 与 `--to` 不再默认 `2026-09-16`..`2026-11-14`。两者必须同时显式给出，缺任一端退出码 1 且不写输出文件；没有换成新的写死窗，也没有滚动默认。显式传入的窗口（含手写的那一对）仍原样写入快照 meta。`field-pick` 的 `window_gap_days > 28` 告警不变（等于 28 不告警）
 - field-snap 探针 newer 判定收紧到合格口径（task 162，Grok 外部评审 2026-11-27 探针项采纳）：`_LATEST_TOURNAMENT_SQL` 复用 `QUALIFIED_WHERE` 单源（+`is_qual=0 AND is_team=0 AND static_weight IS NOT NULL`）——未加权/组队/资格赛永远进不了快照，不再触发 stale/newer 误报（真库实证：11-28/29 共 17 条未来赛事预告行使旧探针持续误报 newer；收紧后 detail 指向真实最新合格赛事 2026-11-22）；无漏报——未加权赛事加权完成后由 backfill 路径（qualified_count/content hash）判出；no_baseline 措辞对齐合格口径；5 新测
 - **M16 BC 开工门判据修订（PRD v0.7，2026-11-20 Owner 拍板）**：旧「v2.x 绝对 AUC ≥ 0.90」（v0.5）实证为 v1 尺子——task 155a spike 显示 560 维特征集天花板 ≈0.79（MLP 0.7867 vs ridge 0.7874 逐位打平，瓶颈 = 不可约随机性非模型类）；修订为同 60 局探针成对判据「≥95% 天花板参考 + Δ≥+0.05 vs 30 维基线」，含重锚协议（换代必重跑 spike）/ 临界复判（90–100% 带扩 120 局）/ 种子域不重叠三条款。**判决：eval-linear-v3 双条件过（0.7874 / 参考 0.7867 / 基线 0.7111）→ PASS，task 151/152 解冻**；t150 冻结脚本保留为历史件不再用于门判（探针实现 = t155a spike 的 sample_states/auc）；风险 review 五条款落 dig
 - 镜像局口径 v0.3（task 140，M14 gate review 裁决）：源缺镜像由「自然剔除」改为按 50% 默认计入——自然剔除对高份额构筑系统性不利；`assemble_matrix` 补 source="mirror" 对角格（源提供对角时源数据优先），快照自包含 100 格；复跑 field-pick 与 Owner 手算交叉对上（62.1/58.3/55.1 vs 62/58/55）

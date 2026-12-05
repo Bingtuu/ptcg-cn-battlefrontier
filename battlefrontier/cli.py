@@ -233,6 +233,7 @@ def _cmd_field_pick(args: argparse.Namespace) -> int:
 def _cmd_matchup_snap(args: argparse.Namespace) -> int:
     """task 125：导出 field-pick 可读的 matchup 矩阵快照 JSON（M14 gate 操作包）。
 
+    task 168：`--from` 与 `--to` 必填。没有日历默认窗；缺任一端即失败且不落盘。
     intl 真实格（n 门槛收缩 + low_confidence 标注）+ 窗口时点元数据 +
     限定语头注；格值与 assemble_matrix 逐格一致（共享装配函数）。
     """
@@ -247,17 +248,23 @@ def _cmd_matchup_snap(args: argparse.Namespace) -> int:
         sim_cells_from_pack,
     )
 
+    date_from = getattr(args, "from_date", None)
+    date_to = getattr(args, "to_date", None)
+    if not date_from or not date_to:
+        print("[matchup-snap 失败] 必须同时给出 --from 与 --to。"
+              "intl 窗口没有默认值，省略不会套用任何日历窗。")
+        return 1
+
     pool = load_target_pool(args.pool)
     cn_to_en, en_names = pool_name_maps(pool)
-    intl_cells = intl_cells_from_db(args.intl_db, en_names,
-                                    args.from_date, args.to_date)
+    intl_cells = intl_cells_from_db(args.intl_db, en_names, date_from, date_to)
     sim_cells = []
     if args.sim_pack:
         pack = _json.loads(Path(args.sim_pack).read_text(encoding="utf-8"))
         sim_cells = sim_cells_from_pack(pack.get("cells", []), cn_to_en)
     snap = export_matchup_snapshot(
         intl_cells, sim_cells, en_names,
-        {"date_from": args.from_date, "date_to": args.to_date,
+        {"date_from": date_from, "date_to": date_to,
          "basis": "intl_aligned", "division": "master",
          "data_version": pool.version, "qualifier": QUALIFIER_HEADER})
     Path(args.out).write_text(
@@ -265,7 +272,7 @@ def _cmd_matchup_snap(args: argparse.Namespace) -> int:
     n_low = sum(1 for c in snap["cells"] if c["low_confidence"])
     print(f"快照 {args.out}：{len(snap['cells'])} 格"
           f"（intl {len(intl_cells)} 对主格 / sim {len(sim_cells)} 格 / "
-          f"low_confidence {n_low} 格）；窗口 {args.from_date}..{args.to_date}")
+          f"low_confidence {n_low} 格）；窗口 {date_from}..{date_to}")
     return 0
 
 
@@ -1320,8 +1327,10 @@ def main(argv: list[str] | None = None) -> int:
                           help="导出 field-pick 可读的 matchup 矩阵快照 JSON（task 125，M14 gate 操作包）")
     ms_p.add_argument("--pool", required=True, help="卡池 YAML（CN↔en 名映射源 + data_version）")
     ms_p.add_argument("--intl-db", required=True, help="上游 db 路径（intl matchup 格来源）")
-    ms_p.add_argument("--from", dest="from_date", default="2026-09-16", help="intl 窗起点")
-    ms_p.add_argument("--to", dest="to_date", default="2026-11-14", help="intl 窗终点（含）")
+    ms_p.add_argument("--from", dest="from_date", default=argparse.SUPPRESS,
+                      help="intl 窗起点（必填，无日历默认；省略即失败）")
+    ms_p.add_argument("--to", dest="to_date", default=argparse.SUPPRESS,
+                      help="intl 窗终点含当天（必填，无日历默认；省略即失败）")
     ms_p.add_argument("--sim-pack", default=None, help="偏差包 deviation.json（可选，sim 格一并入快照）")
     ms_p.add_argument("--out", required=True, help="快照 JSON 输出路径")
     fsn_p = sub.add_parser("field-snap",

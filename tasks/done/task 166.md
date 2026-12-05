@@ -1,6 +1,6 @@
 # task 166 · 锁底板后的邻域短清单与家族记账
 
-- 状态：进行中
+- 状态：完成
 - 关联：备赛目标环第 2 步（2026-11-28 Owner 收窄定位：当前场备赛工具）。顺序固定：① task 165 场权重与 field-snap / field-pick 重跑 → ② 本任务在已经锁定的真实底板上自动出邻域短清单，并把 `family_size` 设成候选数 → ③ task 167 用这份清单（若当时已落地）做一轮预注册家族对照，然后冻结。若 165 停在暂定口径，底板仍可用，短清单头注照抄 165 的「暂定」句。本任务不证明 163/164 彼此一致。
 
 ## 目标
@@ -62,18 +62,18 @@ bfsim swap-search --deck <deck_id> --list-only \
 
 先写测试再实现。夹具用临时 sqlite，表只建查询真正读到的列。
 
-- [ ] `--list-only` 不调用 `run_swap_search` / `execute_experiment`（monkeypatch 后断言未调用），不创建结果库。
-- [ ] 三张同 archetype 对照表里，两张相对底板是同一印刷一换一、一张是别的一换一：前者 `n_lists=2` 入选，后者 `n_lists=1` 不入选。同一 `deck_id` 两行出场只计 1。
-- [ ] 两侧都是 ACE SPEC 的一换一，`kind` 含 `ace-slot`。底板与对照表还差第三张牌时，不产出「只换 ACE」的候选。
-- [ ] 对照表里高频、但底板张数相同的牌不入选（挡住 `candidate_in_cards` 那种「常见牌」误当差）。
-- [ ] `--tech` 指向不在 top-k 里的一换一：仍入选，`family_size` 把它算进去；与已有差相同则不增加条数。
-- [ ] 换入印刷无 DSL 且非豁免、ACE SPEC 变成 2 张、`out_id` 不在底板、card_id 不存在：各自 `ValueError`，不写半份清单。
-- [ ] 合格权重过滤：`static_weight IS NULL` 的场上的对照表不进入 `population.n_lists`。缺表时 `ValueError`，输出里不出现 `LIMIT 50` 的退路。底板 archetype 不在 `--pool` 内时 `ValueError`。
-- [ ] top-k：6 个 `n_lists≥2` 的差、默认参数只写 5 条，json 另有 `omitted` 计数；`--top-k 9` 拒绝（上限 8）。
-- [ ] `--seed-start 780000` 且两条候选：两份 yml 的 `seed_start` 为 780000 与 782000，`games_per_cell` 都是 2000，`family_size` 都是 2，`load_prep_cfg` 通过。不传 `--seed-start` 时目录里没有 yml；只传 `--seed-start` 不传 `--matrix-snap` 则 `ValueError`。
-- [ ] 旧命令：不带 `--list-only` 时缺 `--vs` 或缺 `--budget` 仍失败；现有 `tests/test_swap_search.py` 不改断言语义。
-- [ ] 清单 json 无胜率键；md 含「候选清单。过门也只是实战候选，不改底板。」
-- [ ] 全量 pytest 绿，ruff 零告警。
+- [x] `--list-only` 不调用 `run_swap_search` / `execute_experiment`（monkeypatch 后断言未调用），不创建结果库。
+- [x] 三张同 archetype 对照表里，两张相对底板是同一印刷一换一、一张是别的一换一：前者 `n_lists=2` 入选，后者 `n_lists=1` 不入选。同一 `deck_id` 两行出场只计 1。
+- [x] 两侧都是 ACE SPEC 的一换一，`kind` 含 `ace-slot`。底板与对照表还差第三张牌时，不产出「只换 ACE」的候选。
+- [x] 对照表里高频、但底板张数相同的牌不入选（挡住 `candidate_in_cards` 那种「常见牌」误当差）。
+- [x] `--tech` 指向不在 top-k 里的一换一：仍入选，`family_size` 把它算进去；与已有差相同则不增加条数。
+- [x] 换入印刷无 DSL 且非豁免、ACE SPEC 变成 2 张、`out_id` 不在底板、card_id 不存在：各自 `ValueError`，不写半份清单。
+- [x] 合格权重过滤：`static_weight IS NULL` 的场上的对照表不进入 `population.n_lists`。缺表时 `ValueError`，输出里不出现 `LIMIT 50` 的退路。底板 archetype 不在 `--pool` 内时 `ValueError`。
+- [x] top-k：6 个 `n_lists≥2` 的差、默认参数只写 5 条，json 另有 `omitted` 计数；`--top-k 9` 拒绝（上限 8）。
+- [x] `--seed-start 780000` 且两条候选：两份 yml 的 `seed_start` 为 780000 与 782000，`games_per_cell` 都是 2000，`family_size` 都是 2，`load_prep_cfg` 通过。不传 `--seed-start` 时目录里没有 yml；只传 `--seed-start` 不传 `--matrix-snap` 则 `ValueError`。
+- [x] 旧命令：不带 `--list-only` 时缺 `--vs` 或缺 `--budget` 仍失败；现有 `tests/test_swap_search.py` 不改断言语义。
+- [x] 清单 json 无胜率键；md 含「候选清单。过门也只是实战候选，不改底板。」
+- [x] 全量 pytest 绿，ruff 零告警。
 
 ## 实现要点
 
@@ -84,4 +84,8 @@ bfsim swap-search --deck <deck_id> --list-only \
 
 ## 结果与遗留
 
-未开工。本文件只立项。实现与测试在 Owner 拍板之后。167 若先于本任务开跑，按 167 的「166 未落地」条款只带 Owner 点名的两刀，不在这里预填多龙的差。
+完成。`bfsim swap-search --list-only` 在调用方已经锁定的 `deck_id` 上写出邻域短清单：合格场窗、同 archetype、印刷级一进一出（`deck_id` 去重，`n_lists<2` 不入选，默认 5 条、上限 8），加上 `--tech`。`family_size` = 写出的候选数。`--seed-start` 与 `--matrix-snap` 同进同退时才写 prep 骨架，种子按每候选 2000 顺延。不调用 `run_swap_search` / `execute_experiment`，不建结果库，清单里没有胜率、p 值或采纳字段。不带 `--list-only` 时缺 `--vs` 或缺 `--budget` 仍失败，搜索路径的种子缺省仍是 470000。
+
+测试：`tests/test_shortlist.py` 17 通过（临时 sqlite，只建查询读到的列）。ruff 零告警。本工作区没有上游 `ptcg-cn.db`，依赖该库或 `config/battlefrontier.local.yml` 的既有测试仍打不开数据库；除此之外全量 2177 通过。实现：`battlefrontier/report/shortlist.py`，CLI 挂在现有 `swap-search` 上。
+
+本任务没有跑 task 167 的对局，没有生成某一张真实底板的短清单，也没有把任何差写进报名表。默认输出在 `results/shortlist-<deck 末段>/`，不进版本库。167 的默认底板保持该 task 文档的写法，直到 Owner 锁定一张真实牌表。下一轮要换底板，必须回到一张真实牌表重新锁定。

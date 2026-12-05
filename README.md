@@ -162,6 +162,17 @@ bfsim swap-search --deck <我方 deck_id> --vs <假想敌 deck_id> --budget 7300
 
 方法论与判据口径见 `docs/digs/2026-11-14-deck-swap-search-design.md`；演示档对 ±2pp 级效应排序功效有限（诚实声明），定量结论用 2,000 局确认档。
 
+底板已经锁定之后，可以只列它在合格场窗里的印刷级一换一，不开对局、也不采纳（task 166）。`--vs` / `--budget` 在这个模式下不要给：
+
+```bash
+bfsim swap-search --deck <已锁定的 deck_id> --list-only \
+  --field-from 2026-11-01 --field-to 2026-11-22 \
+  --pool config/target-pool.v2.yml \
+  --out results/shortlist-<deck 末段>/
+```
+
+`--tech "换出 [out_id] → 换入 [in_id]"` 可重复。给出 `--seed-start` 时必须同时给 `--matrix-snap`，才会为每个候选写一份 prep 骨架，并把同一个 `family_size` 写进每一份。短清单是候选，不是报名表。
+
 ### 6. matchup 矩阵与校准（M6）
 
 实验定义改用 `matrix` 段，即可对卡组池自动展开全部无向配对（镜像不打）：

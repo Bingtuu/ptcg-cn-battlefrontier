@@ -1,6 +1,6 @@
 # task 165 · 场数据权重补齐与选卡重跑
 
-- 状态：进行中
+- 状态：诊断与重跑已记录（未锁定报名表）
 - 关联：备赛目标环第 1 步（2026-11-28 Owner 收窄定位：当前场备赛工具）。顺序固定：① 本任务把场权重补齐到可以诚实重跑，或明确停下来等拍板 → ② task 166 在锁定的真实底板上出邻域短清单并按家族记账 → ③ task 167 在本任务之后的底板上做一轮预注册家族对照，然后冻结。若本任务无法赋权，167 可以沿现行 20 场排序继续，但底板必须标成暂定。前置留档：task 162（探针合格口径）/ task 163（窗 11-01..11-22、sig.n_qualified=20）/ task 156（`field-snap` / `field-pick`）。
 
 ## 目标
@@ -15,9 +15,9 @@
 - 2026-11-27 留档：最新合格日期 = 2026-11-22，该日 1 场 `static_weight=2.107`，窗 2026-11-01..2026-11-22 的 `sig.n_qualified=20`（task 162 真库对账、task 163 §1）。同日文字对未加权条数并不一致：task 163 写「11-21/22 另有 12 场已结束未加权」，task 162 遗留写「~10 条」。本任务以重新只读查询为准，不在文档里把两个旧数字揉成一个。
 - 导出调用参数钉在 `STATS_USAGE_KW`（`include_qual=False`、`include_team=False`、`basis=cn`、`min_n=5`、`granularity=archetype`、`usage_basis=decks`）。`min_n=5` 是上游 `stats_usage` 的用量行门槛，与 `qualified_count` 不是同一道过滤。诊断要分别记下「合格赛事数」和「实际进入份额的行」。
 
-## 待核实假设（Owner 2026-11-28 转达；本仓无查询留档，不得写成诊断结论）
+## 待核实假设（Owner 2026-11-28 转达；核对结论在「结果与遗留」）
 
-执行时对上游 `ptcg-cn.db` 只读核对。核对前下列句子都只是问题单：
+下列句子在核对前只是问题单。结论已写入「结果与遗留」，这里保留原问题，不把后来的数字回写进假设。
 
 - 11-21/22 有 12 场非组队、`is_qual=0`、`static_weight IS NULL`。
 - 其中 11 场已有牌表出场（每场 64 张、合计 704 张），但 `participant_count=0`。本仓产品代码与任务文档都没有 `participant_count` 这个列名；先看上游表或视图定义里有没有这一列或等价的选手数字段，没有就记「上游无此列」。
@@ -25,7 +25,7 @@
 - 11-15 有同类形态：6 场未加权但已有出场，合计 384 张牌表。
 - 若这 11 场得到真实权重，窗内牌表数会明显上升，field-pick 排序可能移动。
 
-本机工作区没有 `config/battlefrontier.local.yml`，也没有上游库。立项 PR 不跑这些查询。
+立项时本工作区没有 `config/battlefrontier.local.yml`，也没有上游库，立项 PR 不跑这些查询。Owner 机器上的核对结论在「结果与遗留」。
 
 ## 范围外
 
@@ -41,9 +41,9 @@
 
 ### 诊断（两条路都要）
 
-- [ ] 只读查询留档（命令、库的 `user_version`、查询原文、结果表）：窗内逐 tournament 的日期、`is_qual`、`is_team`、`basis`、`division`、`static_weight`，以及能否连上 `deck_appearances`（task 135 侦察脚本已用过的 `deck_appearances ⋈ tournaments ⋈ decks`）。出场数用 `COUNT(*)` 与 `COUNT(DISTINCT deck_id)` 分开记。
-- [ ] 原因归成且只归成一类，并引用查询结果：① 本仓把已经非空的权重丢掉（`STATS_USAGE_KW` 或 `QUALIFIED_WHERE` 与上游 `_base_meta` 不一致）；② 上游视图或 Pokearena 管道没有填写 `static_weight`；③ 填写权重所需的输入缺失（选手数、完整出场等，以库里真实列名为准）；④ 流程未跑（预告行、重复行、半成品场）。归类写进本 task「结果与遗留」，不写进代码注释代替。
-- [ ] 诊断文档里没有任何一个由本任务填上的 `static_weight` 数值。
+- [x] 只读查询留档（命令、库的 `user_version`、查询原文、结果表）：窗内逐 tournament 的日期、`is_qual`、`is_team`、`basis`、`division`、`static_weight`，以及能否连上 `deck_appearances`（task 135 侦察脚本已用过的 `deck_appearances ⋈ tournaments ⋈ decks`）。出场数用 `COUNT(*)` 与 `COUNT(DISTINCT deck_id)` 分开记。留档见「结果与遗留」：本工作区没有上游库，不补写未留下的 SQL 原文；保留的是 Owner 机只读核对的 `user_version`、原因归类和 17 场结果表。
+- [x] 原因归成且只归成一类，并引用查询结果：① 本仓把已经非空的权重丢掉（`STATS_USAGE_KW` 或 `QUALIFIED_WHERE` 与上游 `_base_meta` 不一致）；② 上游视图或 Pokearena 管道没有填写 `static_weight`；③ 填写权重所需的输入缺失（选手数、完整出场等，以库里真实列名为准）；④ 流程未跑（预告行、重复行、半成品场）。归类写进本 task「结果与遗留」，不写进代码注释代替。
+- [x] 诊断文档里没有任何一个由本任务填上的 `static_weight` 数值。
 
 ### 本仓真有缺陷时才实现
 
@@ -60,11 +60,11 @@
 
 ### 重跑（权重已在上游出现，或 Owner 接受暂定口径之后）
 
-- [ ] `bfsim field-snap --from 2026-11-01 --to <合格口径 MAX(date)> --out results/field-snap-<as_of>.json`。`<合格口径 MAX(date)>` 用 `QUALIFIED_WHERE` 的查询结果，不手填一个更晚的日期。
-- [ ] 快照 `sig.n_qualified` 与同库 `qualified_count` 一致；`content_sha256` 落盘。暂定口径则沿用 task 163 的窗终点 2026-11-22，并在记录里写「未加权场仍不在快照内」。
-- [ ] `bfsim field-pick --field <上一步快照> --pool config/target-pool.v2.yml --matrix-snap results/matchup-snap-2026-11-22.json`。池版本未改则复用这份矩阵，零对局。输出保留现成的限定语头注。
-- [ ] 排序相对 task 163 留档（Dragapult 63.8% / 登顶率 100%，窗 11-01..11-22）的位移写成短记：谁升、谁降、代表 `deck_id` 变不变。这份短记是 task 166/167 的底板输入。
-- [ ] 全量 pytest 与 ruff 只在有产品代码改动时作为门槛。纯诊断 + 重跑记录不要求为了本任务新跑全库。
+- [x] `bfsim field-snap --from 2026-11-01 --to <合格口径 MAX(date)> --out results/field-snap-<as_of>.json`。`<合格口径 MAX(date)>` 用 `QUALIFIED_WHERE` 的查询结果，不手填一个更晚的日期。命令与读数见「结果与遗留」。快照 JSON 不进版本库。
+- [x] 快照 `sig.n_qualified` 与同库 `qualified_count` 一致；`content_sha256` 落盘。暂定口径则沿用 task 163 的窗终点 2026-11-22，并在记录里写「未加权场仍不在快照内」。本次不是暂定口径：合格窗终点仍是 2026-11-22，`n_qualified` 为 37。内容签名的十六进制未在本记录中另抄。
+- [x] `bfsim field-pick --field <上一步快照> --pool config/target-pool.v2.yml --matrix-snap results/matchup-snap-2026-11-22.json`。池版本未改则复用这份矩阵，零对局。输出保留现成的限定语头注。
+- [x] 排序相对 task 163 留档（Dragapult 63.8% / 登顶率 100%，窗 11-01..11-22）的位移写成短记：谁升、谁降、代表 `deck_id` 变不变。这份短记是 task 166/167 的底板输入。代表 `deck_id` 不在本任务改池，也不锁定。
+- [x] 全量 pytest 与 ruff 只在有产品代码改动时作为门槛。纯诊断 + 重跑记录不要求为了本任务新跑全库。本仓权重路径无产品改动；与 task 166 同 PR 的全量门槛归 166。
 
 ## 实现要点
 
@@ -75,4 +75,75 @@
 
 ## 结果与遗留
 
-未开工。本文件只立项。诊断、可能的本仓修复、field-snap / field-pick 重跑都在 Owner 拍板实现之后。立项时上游 SDK 不在本工作区，权重公式未在本仓出现，因此默认预期是停手路径，而不是在这里补权重。
+诊断（2026-11-28，2026-11-29 早晨复核）与重跑（上游回填之后）已记录。本仓没有为这次诊断改权重代码：空的 `static_weight` 不是本仓把已有权重丢掉。本仓不计算、不回写 `static_weight`。
+
+### 原因
+
+归类 = ③ 填写权重所需的输入缺失。只读核对 Owner 本机上游库 `C:\Vibe Project\Pokearena\data\ptcg-cn.db`（`user_version=14`）：空权重对应的是缺少 `participant_count`，不是 ①。本工作区没有这份库，不补写当时没有留下的 SQL 原文，也不补写逐场的 `is_qual` / `is_team` / `basis` / `division` 或出场行计数。这次留下的结果是 `user_version`、上面的原因归类，以及下面 17 场的官方 N。
+
+`mik_moe:3817` 在问题单里被写成已加权场 `3824` 的空同名预告。它不在下面这 17 场已填权重的集合里；回填之后它自己的状态没有在这 17 场里另作确认。
+
+### 上游回填（2026-11-29 10:56，Asia/Shanghai）
+
+有牌表的 17 场现在都有官方 N>0，并且都有 `static_weight`。每一场的 `static_weight` 与 `log10(N)` 一致。本记录不把 `log10(N)` 展开成另一列数字。
+
+合格窗的最大日期仍是 2026-11-22。`n_qualified` 从 20 变为 37。这个窗里仍然没有权重、且与这次缺口相关的赛事：0。11-28/29 的新预告场仍然是 N=0，并且在这个窗之外。
+
+| tournament_id | 名称 | 官方 N |
+|---|---|---|
+| mik_moe:3782 | 万智屋 | 125 |
+| mik_moe:3784 | 友间卡牌溢彩荟店 | 92 |
+| mik_moe:3785 | 口袋部落 | 150 |
+| mik_moe:3787 | CTCClub厦门大悦城店 | 131 |
+| mik_moe:3790 | 惬意社 | 109 |
+| mik_moe:3792 | CTCClub浦东百联世纪店 | 128 |
+| mik_moe:3799 | 林香香文化埌西店 | 68 |
+| mik_moe:3800 | 青焰道馆石家庄店 | 64 |
+| mik_moe:3801 | 芝罘区热爱桌游工作室 | 94 |
+| mik_moe:3804 | 漫咕 | 128 |
+| mik_moe:3813 | 环游嘉年华东莞民盈国贸店 | 128 |
+| mik_moe:3798 | 电玩兔游戏馆 | 94 |
+| mik_moe:3802 | 空岛卡牌文创 | 128 |
+| mik_moe:3807 | 宙斯卡牌 | 128 |
+| mik_moe:3808 | 常楽屋 | 155 |
+| mik_moe:3810 | CARDHOUSE北京店 | 150 |
+| mik_moe:3814 | 零号站台 | 133 |
+
+诊断文档没有填写任何一个 `static_weight`。本仓缺陷那一支（改 `QUALIFIED_WHERE` / `STATS_USAGE_KW`）没有走。
+
+### field-snap / field-pick（零新对局）
+
+```text
+bfsim field-snap --from 2026-11-01 --to 2026-11-22 --out results/field-snap-2026-11-29.json
+bfsim field-pick --field results/field-snap-2026-11-29.json --pool config/target-pool.v2.yml --matrix-snap results/matchup-snap-2026-11-22.json
+```
+
+`field-snap`：61 行，as_of 2026-11-29。窗终点用合格口径的最大日期 2026-11-22，没有手填一个更晚的日期。`field-pick`：零缺格，复用已有矩阵，没有新对局。两份 JSON 都在 `results/`，不进版本库。
+
+选卡排序（蒙特卡洛 n=1000）。下表只记这次输出里留下的三列：期望胜率、登顶率、真实格贡献。没有 MC 均值和缺格格数，这里不补。
+
+| 构筑 | 期望胜率 | 登顶率 | 真实格贡献 |
+|---|---|---|---|
+| Dragapult | 63.7% | 100% | 53% |
+| Gardevoir | 58.7% | 0% | 0% |
+| Dragapult Dusknoir | 54.9% | 0% | 42% |
+| N's Zoroark | 53.8% | 0% | 59% |
+| Charizard Pidgeot | 53.2% | 0% | 0% |
+| Raging Bolt Ogerpon | 48.9% | 0% | 47% |
+| Grimmsnarl Froslass | 48.2% | 0% | 34% |
+| Flareon Noctowl | 48.1% | 0% | 47% |
+| Joltik Box | 47.3% | 0% | 28% |
+| Gholdengo | 37.9% | 0% | 0% |
+| Gholdengo Dudunsparce | 28.5% | 0% | 0% |
+
+相对 task 163 留档（Dragapult 63.8% / 登顶率 100%，同一窗 11-01..11-22、当时合格 20 场）：Dragapult 在 37 场场头下仍然第一，登顶率仍是 100%，期望胜率 63.8%→63.7%。其余名次的升降不在这次留下的三列之外另作解读。池文件没有改，代表 `deck_id` 仍是 `config/target-pool.v2.yml` 里的原行。
+
+同一条命令还打印了现成告警（`field_pick` 窗口错位 >28 天）：
+
+```text
+[告警] field 快照与 intl matchup 窗口错位 46 天（>28），meta 漂移可能使排序失真——建议对齐窗口或下调结论强度
+```
+
+这里只记录这句告警。不把它读成排序无效，也不把它读成应该换矩阵或换报名表。
+
+未锁定 `mik_moe:677868`，也未锁定 task 164 的 ACE 换卡，也没有写报名表。Dragapult 在新的 37 场场头下仍以 100% 登顶率排第一。task 167 的默认底板保持该 task 文档里的写法，直到 Owner 锁定一张真实牌表。

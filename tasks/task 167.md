@@ -1,6 +1,6 @@
 # task 167 · 多龙底板预注册家族对照
 
-- 状态：进行中（家族已冻结，未开跑）
+- 状态：完成（2026-12-05：F1 与 F2 各 40,000 局已跑完，均 COMPLETE，均未过四门，均不采纳；家族冻结。实验底板 `mik_moe:677868` 仍不是锁定的报名表，也不是参赛名单）
 - 关联：备赛目标环第 3 步（2026-11-28 Owner 收窄定位：当前场备赛工具）。顺序固定：① task 165 场权重与 field-snap / field-pick 重跑 → ② task 166 锁底板后的邻域短清单与家族记账 → ③ 本任务在 165 之后的底板上做一轮预注册家族对照，然后冻结。165 若无法赋权，本任务可以沿现行 20 场排序开跑，底板标为暂定（用 165 当时规定的那句），不得把暂定读成已锁定报名表。本轮是一次实验，不是新的搜索产品。2026-12-05 起，开跑所用的实验底板、场窗、暂定句和家族以下面的冻结记录为准；20 场那句只留在立项路径里，不再当作本轮的窗。
 
 ## 目标
@@ -105,13 +105,13 @@ bfsim swap-search --list-only --deck mik_moe:677868 \
 本任务无新产品代码。验收是预注册是否在开跑前写死，以及跑完后的判读是否守门。数字由执行阶段填进「结果与遗留」。
 
 - [x] 开跑前本文件已写明：底板 `deck_id`、场窗、是否暂定、冻结清单全文、`family_size = 条数`。166 的追加行若存在，时间戳早于第一局。（2026-12-05 冻结记录：`mik_moe:677868`；窗 `2026-11-01..2026-11-29`、暂定，句子见该节；清单全文 = F1 与 F2；`family_size = 2`。166 没有 print-diff / ace-slot 追加行。）
-- [ ] 每候选一批成对完整对局：默认 40,000 局，或开跑前改写过的「对手数 × 2000 × 2」。零失败。`batch.json` 的 `mode=paired`，COMPLETE 为真；INCOMPLETE 时四门保持现有文案「不可判定」，不改表。
-- [ ] 每份 `verdict.json` 的 `meta.family_size` 等于冻结条数，`adopt_alpha = 0.05 / M`。M=2 时全显著门阈值 0.025，逐格 p 仍是原始值。
-- [ ] 四门全过：结论写「实战候选」，不写「报名表已锁定」，不改 `config/target-pool.v2.yml`。
-- [ ] 任一门未过：记下池内条件期望的方向与 Δpp，牌表保持底板。F1 即使再次出现正的 Δ，未过门也不采纳（164 已是先例）。
-- [ ] 证据包沿用 prep 现成产物（`inputs/` sha256、`verdict.json`）。不新做打包器。
-- [ ] 结果写回本 task 之后，状态改为完成并声明冻结：下一张牌须新 task、新预注册、Owner 拍板。
-- [ ] 本立项 PR 的 diff 不含对局结果库、不含新的 prep yml。
+- [x] 每候选一批成对完整对局：默认 40,000 局，或开跑前改写过的「对手数 × 2000 × 2」。零失败。`batch.json` 的 `mode=paired`，COMPLETE 为真；INCOMPLETE 时四门保持现有文案「不可判定」，不改表。（2026-12-05：F1 与 F2 各 40,000 局，`mode=paired`，COMPLETE，零失败。没有 INCOMPLETE。）
+- [x] 每份 `verdict.json` 的 `meta.family_size` 等于冻结条数，`adopt_alpha = 0.05 / M`。M=2 时全显著门阈值 0.025，逐格 p 仍是原始值。（2026-12-05：F1 与 F2 均为 `family_size=2`、`adopt_alpha=0.025`。）
+- [ ] 四门全过：结论写「实战候选」，不写「报名表已锁定」，不改 `config/target-pool.v2.yml`。（2026-12-05：F1 与 F2 都没有四门全过。结论写「未过门 / 不记实战候选」。不写报名表已锁定，不改池。本项不勾。）
+- [x] 任一门未过：记下池内条件期望的方向与 Δpp，牌表保持底板。F1 即使再次出现正的 Δ，未过门也不采纳（164 已是先例）。（2026-12-05：F1 Δ +2.7488pp、F2 Δ +0.6141pp，方向均为正；未过门，不采纳。牌表保持实验底板 `mik_moe:677868`。）
+- [x] 证据包沿用 prep 现成产物（`inputs/` sha256、`verdict.json`）。不新做打包器。（prep 写出的证据包留在 Owner 本机结果目录，不进本 PR。）
+- [x] 结果写回本 task 之后，状态改为完成并声明冻结：下一张牌须新 task、新预注册、Owner 拍板。（家族已冻结：不再往这张实验底板或这族上叠下一张牌。）
+- [x] 本立项 PR 的 diff 不含对局结果库、不含新的 prep yml。（冻结提交 `f60d42c` 与本次结果记录均不含结果库、prep yml 或牌表。）
 
 ## 实现要点
 
@@ -122,6 +122,54 @@ bfsim swap-search --list-only --deck mik_moe:677868 \
 
 ## 结果与遗留
 
-对局未跑。执行数字留空：没有局数、没有失败数、没有 `batch.json`、没有 `verdict.json`、没有四门结果。
+2026-12-05（Asia/Shanghai）Owner 本机跑完两候选。当时 HEAD = `f60d42c`。实验底板 `mik_moe:677868` 仍是 **167 的实验底板**。它不是已锁定的报名表，也不是已锁定的参赛名单。场窗 `2026-11-01..2026-11-29`，官方已加权 44，暂定。暂定句：「暂定窗 = 官方已加权 44；六场有表无 N 未入快照。」`family_size=2`，`adopt_alpha=0.025`。矩阵复用 `results/matchup-snap-2026-11-22.json`。权重沿用这场 44 场暂定 field-pick，没有新造权重。Workers 16。
 
-冻结已经写入上一节（2026-12-05，第一局之前）：实验底板 `mik_moe:677868`（不是锁定报名表）；场窗 `2026-11-01..2026-11-29`，官方已加权 44，暂定；家族 = F1 与 F2，`family_size = 2`。166 短清单没有额外的 print-diff / ace-slot 行。两卡差不入族。
+46 天错位告警仍在：field 快照 `date_from` 是 2026-11-01，所复用 intl matchup 快照的 `date_from` 约 2026-09-16。文件名里的 11-22 是导出戳，不是 intl 窗的起点。结论强度下调。下面的数字是自对局结果，不构成真实胜率预测。启发式 agent 对这两张 ACE、对粉碎之锤与老大的指令的使用质量未单独校准（task 164 已声明，本轮沿用）。
+
+两候选都是成对 40,000 局。`batch.json` 的 `mode=paired`，COMPLETE 为真，零失败。四门都没有全过，所以都不记实战候选，都不采纳。牌表保持实验底板。不改 `config/target-pool.v2.yml`。F1 基线 77.6264% 与 F2 基线 77.4017% 不同，是两份种子域不同的预期差，不另作解读。
+
+开跑前的冻结记录留在上面，不改写。166 短清单没有额外的 print-diff / ace-slot 行。两卡差不入族。本机 prep yml、牌表、结果目录、`.db` 与跑批日志不进本 PR。
+
+### F1 · ACE 不公印章 [CSV8C-173] −1 → 新冲天能量 [CSV7C-203] +1
+
+```text
+bfsim prep experiments\t167-prep-f1-neoupper.yml --workers 16 --results results\t167-f1-neoupper.db --out-dir results\t167-f1-neoupper
+```
+
+- 墙钟：2026-12-05 21:21:03 → 21:31:04 Asia/Shanghai，exit 0。
+- `batch.json`：`mode=paired`，`seed_start=780000`，COMPLETE。
+- verdict meta：`family_size=2`，`adopt_alpha=0.025`，code `f60d42c+dirty`。
+- 失败：n_missing 合计 0；`n_base_sum=20000`，`n_mod_sum=20000`；`incomplete_reasons=[]`；`seed_gaps={}`。
+- 池内条件期望：77.6264% → 80.3751%（delta_pp +2.7488）。
+- 门：全正 ❌ / 全显著 ❌ / 零回吐 ❌ / COMPLETE ✅。
+- 格：正/负/零 = 8/2/0。负格：joltik −0.30pp，dudunsparce −0.20pp。
+- 未过门。不记实战候选。不采纳。
+
+### F2 · tech 粉碎之锤 [30thDC-029] −1 → 老大的指令 [30thDC-039] +1
+
+锤 4→3，指令 3→4。
+
+```text
+bfsim prep experiments\t167-prep-f2-bossorder.yml --workers 16 --results results\t167-f2-bossorder.db --out-dir results\t167-f2-bossorder
+```
+
+- 墙钟：2026-12-05 21:31:10 → 21:41:12 Asia/Shanghai，exit 0。
+- `batch.json`：`mode=paired`，`seed_start=782000`，COMPLETE。
+- verdict meta：`family_size=2`，`adopt_alpha=0.025`。
+- 失败：missing 0；两臂各 20,000；incomplete 为空。
+- 池内条件期望：77.4017% → 78.0157%（delta_pp +0.6141）。
+- 门：全正 ❌ / 全显著 ❌ / 零回吐 ❌ / COMPLETE ✅。
+- 格：正/负/零 = 7/3/0。负格：joltik −1.80pp，grimmsnarl −0.40pp，raging-bolt −1.25pp。
+- 未过门。不记实战候选。不采纳。
+
+### 冻结
+
+家族现已冻结。不再往这张实验底板或这族结果上叠下一张牌。之后的牌须新 task、新预注册、Owner 拍板。`mik_moe:677868` 继续只作为实验底板。
+
+本机未入库、本 PR 不加入：
+
+- `experiments/t167-prep-f1-neoupper.yml` 与 `experiments/t167-f1-neoupper.deck.txt`
+- `experiments/t167-prep-f2-bossorder.yml` 与 `experiments/t167-f2-bossorder.deck.txt`
+- `results/t167-f1-neoupper/` 与 `results/t167-f1-neoupper.db`
+- `results/t167-f2-bossorder/` 与 `results/t167-f2-bossorder.db`
+- 两份跑批日志

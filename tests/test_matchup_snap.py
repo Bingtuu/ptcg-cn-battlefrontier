@@ -233,3 +233,104 @@ def test_field_pick_matrix_snap_与_intl_db_冲突(tmp_path, capsys):
                "--intl-db", str(db), "--matrix-snap", str(out)])
     assert rc == 1
     assert "冲突" in capsys.readouterr().out
+
+
+# ── task 168：省略窗口不得再静默导出旧日历默认 ──────────────
+
+STALE_FROM = "2026-09-16"
+STALE_TO = "2026-11-14"
+
+
+def _assert_window_refused(rc: int, out_path, text: str) -> None:
+    assert rc == 1
+    assert not out_path.exists()
+    assert "--from" in text and "--to" in text
+    assert "必须" in text
+    assert STALE_FROM not in text
+    assert STALE_TO not in text
+
+
+def test_matchup_snap_省略两端窗口失败且不落旧默认(tmp_path, capsys):
+    db = _intl_db(tmp_path)
+    pool = _pool(tmp_path)
+    out = tmp_path / "snap.json"
+    rc = main(["matchup-snap", "--pool", str(pool), "--intl-db", str(db),
+               "--out", str(out)])
+    _assert_window_refused(rc, out, capsys.readouterr().out)
+
+
+def test_matchup_snap_只给起点失败(tmp_path, capsys):
+    db = _intl_db(tmp_path)
+    pool = _pool(tmp_path)
+    out = tmp_path / "snap.json"
+    rc = main(["matchup-snap", "--pool", str(pool), "--intl-db", str(db),
+               "--from", DATE_FROM, "--out", str(out)])
+    _assert_window_refused(rc, out, capsys.readouterr().out)
+
+
+def test_matchup_snap_只给终点失败(tmp_path, capsys):
+    db = _intl_db(tmp_path)
+    pool = _pool(tmp_path)
+    out = tmp_path / "snap.json"
+    rc = main(["matchup-snap", "--pool", str(pool), "--intl-db", str(db),
+               "--to", DATE_TO, "--out", str(out)])
+    _assert_window_refused(rc, out, capsys.readouterr().out)
+
+
+def test_matchup_snap_help_不展示日历默认窗(capsys):
+    with pytest.raises(SystemExit) as caught:
+        main(["matchup-snap", "--help"])
+    assert caught.value.code == 0
+    text = capsys.readouterr().out
+    assert STALE_FROM not in text
+    assert STALE_TO not in text
+    assert "必填" in text
+
+
+def test_matchup_snap_显式传入旧窗口仍照写(tmp_path, capsys):
+    """手写 2026-09-16..2026-11-14 仍合法；禁止的是不传参时的静默套用。"""
+    db = _intl_db(tmp_path)
+    pool = _pool(tmp_path)
+    out = tmp_path / "snap.json"
+    rc = main(["matchup-snap", "--pool", str(pool), "--intl-db", str(db),
+               "--from", STALE_FROM, "--to", STALE_TO, "--out", str(out)])
+    assert rc == 0 and out.exists()
+    snap = json.loads(out.read_text(encoding="utf-8"))
+    assert snap["meta"]["date_from"] == STALE_FROM
+    assert snap["meta"]["date_to"] == STALE_TO
+
+
+def test_field_pick_错位28天不告警_29天告警(tmp_path, capsys):
+    """task 123 阈值保持：window_gap_days > 28 才告警，等于 28 不告警。"""
+    pool = _pool(tmp_path)
+    cells = [
+        {"a": a, "b": b, "winrate": 0.5, "n": 10, "source": "sim",
+         "low_confidence": False, "shrunk": False}
+        for a in EN_NAMES for b in EN_NAMES
+    ]
+
+    def run(tag: str, intl_from: str) -> str:
+        field = tmp_path / f"field-{tag}.json"
+        field.write_text(json.dumps({
+            "meta": {"date_from": "2026-11-01", "date_to": "2026-11-29"},
+            "decks": [
+                {"display_name": "甲", "value": 2.0},
+                {"display_name": "乙", "value": 1.0},
+            ],
+        }, ensure_ascii=False), encoding="utf-8")
+        snap = tmp_path / f"snap-{tag}.json"
+        snap.write_text(json.dumps({
+            "schema_version": 1,
+            "meta": {"date_from": intl_from, "date_to": STALE_TO},
+            "cells": cells,
+        }, ensure_ascii=False), encoding="utf-8")
+        rc = main(["field-pick", "--field", str(field), "--pool", str(pool),
+                   "--matrix-snap", str(snap), "--n-sim", "10"])
+        assert rc == 0
+        return capsys.readouterr().out
+
+    # 2026-11-01 − 2026-10-04 = 28；2026-11-01 − 2026-10-03 = 29
+    assert "告警" not in run("28", "2026-10-04")
+    warned = run("29", "2026-10-03")
+    assert "错位 29 天" in warned
+    assert ">28" in warned

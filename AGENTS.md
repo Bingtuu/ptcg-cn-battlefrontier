@@ -75,6 +75,7 @@ bfsim calibration experiments/m6-calibration.example.yml --results results/exp.d
 bfsim field-snap --probe --snap results/field-snap-<旧>.json        # 就绪探针（合格口径：未加权/组队/资格赛不误报；exit 0=新鲜 / 3=有新数据）
 bfsim field-snap --from 2026-11-01 --to 2026-11-22 --out results/field-snap-<日期>.json
 bfsim field-pick --field <快照.json> --pool config/target-pool.v2.yml --matrix-snap <矩阵快照.json>
+# 现场装配（无 --matrix-snap）：--intl-db 时 --from/--to 必填，无日历默认（task 169）。--matrix-snap 不读这两个参数。
 bfsim matchup-snap --pool <池.yml> --intl-db <db> --from <起> --to <止> --out <json>  # --from/--to 必填，无日历默认（task 168）
 bfsim prep experiments/prep.example.yml --workers 16                # 场刷新→field-pick→成对跑批→判读→证据包（--pick-only 零对局）
 bfsim mod-check --results <db> --batch results/prep-<名>/batch.json \

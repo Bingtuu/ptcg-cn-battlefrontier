@@ -173,6 +173,8 @@ def _cmd_field_pick(args: argparse.Namespace) -> int:
     field 快照（CN 使用率）× matchup 三层矩阵（intl 真实 / sim 同口径 / 缺格
     占位）→ 期望胜率排序 + 蒙特卡洛排序稳定性。全程限定语头注。
     task 125：intl 格装配下沉共享函数；--matrix-snap 直接读快照格。
+    task 169：`--intl-db` 现场装配时 `--from` 与 `--to` 必填，无日历默认。
+    `--matrix-snap` 不读取这两个参数，窗口来自快照 meta。
     """
     import json as _json
 
@@ -199,13 +201,20 @@ def _cmd_field_pick(args: argparse.Namespace) -> int:
         print("[输入冲突] --matrix-snap 与 --intl-db/--sim-pack 互斥"
               "（快照格即最终矩阵，不二次装配）")
         return 1
+    # task 169：只有现场装配读取命令行窗口。缺参必须停在查库与报告之前。
+    if (args.intl_db and not args.matrix_snap
+            and not (args.from_date and args.to_date)):
+        print("[field-pick 失败] 使用 --intl-db 时必须同时给出 --from 与 --to。"
+              "intl 窗口没有默认值，省略不会套用任何日历窗。")
+        return 1
 
     intl_cells = []
     intl_meta: dict = {}
     if args.matrix_snap:
         snap_cells, snap_cells_meta = load_matrix_snapshot(args.matrix_snap)
         # 快照格走 sim 层入矩阵：收缩/成对一致/缺格占位导出时已定稿，
-        # assemble_matrix 对 sim 层不二次收缩
+        # assemble_matrix 对 sim 层不二次收缩。
+        # task 169：此路径不读 args.from_date / args.to_date。
         matrix = assemble_matrix([], snap_cells, en_names)
         intl_meta = {"date_from": snap_cells_meta.get("date_from"),
                      "date_to": snap_cells_meta.get("date_to")}
@@ -1316,8 +1325,12 @@ def main(argv: list[str] | None = None) -> int:
     fp_p.add_argument("--field", required=True, help="field 快照 JSON（CN 使用率，ptcgdb stats usage 出口）")
     fp_p.add_argument("--pool", required=True, help="卡池 YAML（CN↔en 名映射源）")
     fp_p.add_argument("--intl-db", default=None, help="上游 db 路径（intl matchup 格来源；缺省只用 sim/缺格）")
-    fp_p.add_argument("--from", dest="from_date", default="2026-09-16", help="intl 窗起点")
-    fp_p.add_argument("--to", dest="to_date", default="2026-11-14", help="intl 窗终点（含）")
+    fp_p.add_argument("--from", dest="from_date", default=None,
+                      help="intl 窗起点（仅 --intl-db 现场装配时读取；与 --intl-db "
+                           "同用时必填，无日历默认；--matrix-snap 不读取本参数）")
+    fp_p.add_argument("--to", dest="to_date", default=None,
+                      help="intl 窗终点含当天（仅 --intl-db 现场装配时读取；与 --intl-db "
+                           "同用时必填，无日历默认；--matrix-snap 不读取本参数）")
     fp_p.add_argument("--sim-pack", default=None, help="偏差包 deviation.json（sim matchup 格来源）")
     fp_p.add_argument("--matrix-snap", default=None,
                       help="matchup 快照 JSON（task 125 matchup-snap 出口；与 --intl-db/--sim-pack 互斥）")

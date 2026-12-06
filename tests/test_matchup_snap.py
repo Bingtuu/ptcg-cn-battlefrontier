@@ -334,3 +334,134 @@ def test_field_pick_错位28天不告警_29天告警(tmp_path, capsys):
     warned = run("29", "2026-10-03")
     assert "错位 29 天" in warned
     assert ">28" in warned
+
+
+# ── task 169：field-pick 现场装配不再静默套用旧日历默认 ──────
+
+
+def _field_with_window(tmp_path, name: str = "field-win.json"):
+    """场起点 2026-11-01：若仍套用 2026-09-16，错位告警为 46 天。"""
+    p = tmp_path / name
+    p.write_text(json.dumps({
+        "meta": {"date_from": "2026-11-01", "date_to": "2026-11-29"},
+        "decks": [
+            {"display_name": "甲", "value": 2.0},
+            {"display_name": "乙", "value": 1.0},
+        ],
+    }, ensure_ascii=False), encoding="utf-8")
+    return p
+
+
+def _assert_field_pick_window_refused(rc: int, text: str) -> None:
+    assert rc == 1
+    assert "--from" in text and "--to" in text
+    assert "必须" in text
+    assert "选卡参考" not in text
+    assert "错位" not in text
+    assert STALE_FROM not in text
+    assert STALE_TO not in text
+
+
+def test_field_pick_intl_db_省略两端窗口失败且不套旧默认(tmp_path, capsys):
+    db = _intl_db(tmp_path)
+    pool = _pool(tmp_path)
+    field = _field_with_window(tmp_path)
+    rc = main(["field-pick", "--field", str(field), "--pool", str(pool),
+               "--intl-db", str(db), "--n-sim", "10"])
+    _assert_field_pick_window_refused(rc, capsys.readouterr().out)
+
+
+def test_field_pick_intl_db_只给起点失败(tmp_path, capsys):
+    db = _intl_db(tmp_path)
+    pool = _pool(tmp_path)
+    field = _field_with_window(tmp_path)
+    rc = main(["field-pick", "--field", str(field), "--pool", str(pool),
+               "--intl-db", str(db), "--from", DATE_FROM, "--n-sim", "10"])
+    _assert_field_pick_window_refused(rc, capsys.readouterr().out)
+
+
+def test_field_pick_intl_db_只给终点失败(tmp_path, capsys):
+    db = _intl_db(tmp_path)
+    pool = _pool(tmp_path)
+    field = _field_with_window(tmp_path)
+    rc = main(["field-pick", "--field", str(field), "--pool", str(pool),
+               "--intl-db", str(db), "--to", DATE_TO, "--n-sim", "10"])
+    _assert_field_pick_window_refused(rc, capsys.readouterr().out)
+
+
+def test_field_pick_help_不展示日历默认窗(capsys):
+    with pytest.raises(SystemExit) as caught:
+        main(["field-pick", "--help"])
+    assert caught.value.code == 0
+    text = capsys.readouterr().out
+    assert STALE_FROM not in text
+    assert STALE_TO not in text
+    assert "必填" in text
+    assert "无日历默认" in text
+    assert "--matrix-snap" in text
+    assert "不读取" in text
+
+
+def test_field_pick_显式窗口含旧日历对仍装配且换窗改报告(tmp_path, capsys):
+    """手写 2026-09-16..2026-11-14 仍合法；夹具对局在 2025-05-01，空窗报告不同。"""
+    db = _intl_db(tmp_path)
+    pool = _pool(tmp_path)
+    field = _field(tmp_path)
+
+    def run(date_from: str, date_to: str) -> str:
+        rc = main(["field-pick", "--field", str(field), "--pool", str(pool),
+                   "--intl-db", str(db), "--from", date_from, "--to", date_to,
+                   "--n-sim", "10"])
+        assert rc == 0
+        text = capsys.readouterr().out
+        assert "选卡参考" in text
+        return text
+
+    live = run(DATE_FROM, DATE_TO)
+    stale = run(STALE_FROM, STALE_TO)
+    assert live != stale
+
+
+def test_field_pick_matrix_snap_不读取命令行窗口(tmp_path, capsys):
+    """与 --matrix-snap 同给的 --from/--to 不改变报告，也不改 29 天告警。"""
+    pool = _pool(tmp_path)
+    field = tmp_path / "field-snap-ignore.json"
+    field.write_text(json.dumps({
+        "meta": {"date_from": "2026-11-01", "date_to": "2026-11-29"},
+        "decks": [
+            {"display_name": "甲", "value": 2.0},
+            {"display_name": "乙", "value": 1.0},
+        ],
+    }, ensure_ascii=False), encoding="utf-8")
+    cells = [
+        {"a": a, "b": b, "winrate": 0.5, "n": 10, "source": "sim",
+         "low_confidence": False, "shrunk": False}
+        for a in EN_NAMES for b in EN_NAMES
+    ]
+    snap = tmp_path / "snap-ignore.json"
+    snap.write_text(json.dumps({
+        "schema_version": 1,
+        "meta": {"date_from": "2026-10-03", "date_to": STALE_TO},
+        "cells": cells,
+    }, ensure_ascii=False), encoding="utf-8")
+    base = ["field-pick", "--field", str(field), "--pool", str(pool),
+            "--matrix-snap", str(snap), "--n-sim", "10"]
+    assert main(base) == 0
+    plain = capsys.readouterr().out
+    assert main(base + ["--from", "2026-11-01", "--to", "2026-11-29"]) == 0
+    overridden = capsys.readouterr().out
+    assert overridden == plain
+    assert "错位 29 天" in plain
+    assert ">28" in plain
+
+
+def test_field_pick_无_intl_db_不要求窗口(tmp_path, capsys):
+    pool = _pool(tmp_path)
+    field = _field(tmp_path)
+    rc = main(["field-pick", "--field", str(field), "--pool", str(pool),
+               "--n-sim", "10"])
+    assert rc == 0
+    text = capsys.readouterr().out
+    assert "选卡参考" in text
+    assert STALE_FROM not in text
+    assert STALE_TO not in text

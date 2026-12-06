@@ -223,12 +223,14 @@ bfsim dsl-check cards/*.yml --db <卡牌数据库>   # 追加校验：卡牌存�
 bfsim field-pick --field results/field-snap-2026-10.json \
   --pool config/target-pool.v2.yml \
   --intl-db "C:/path/to/ptcg-cn.db" \
-  --from 2026-09-16 --to 2026-11-14
+  --from <起> --to <止>
 ```
+
+`--intl-db` 现场装配时 `--from` 与 `--to` 必须同时给出（task 169）：省略任一端即失败，不查库、不打印选卡报告，没有日历默认窗。`--matrix-snap` 的窗口来自快照 meta，不读取这两个参数。
 
 输出含 9 池排序、期望胜率分布（钉种子蒙特卡洛 Dirichlet 抖动）、每行「真实格贡献%」来源构成、n<20 经验贝叶斯收缩、field 快照与 intl 窗错位 >28 天告警，以及限定语头注。定位 = 「给定 field 分布的卡组选择参考」，不是胜率预测。
 
-matchup 快照可一键导出并回喂（task 125，格值与内联装配逐格一致）。`--from` 与 `--to` 必须同时给出（task 168）：省略即失败且不写文件，没有日历默认窗。
+matchup 快照可一键导出并回喂（task 125，格值与内联装配逐格一致）。`matchup-snap` 的 `--from` 与 `--to` 也必须同时给出（task 168）：省略即失败且不写文件，没有日历默认窗。
 
 ```bash
 bfsim matchup-snap --pool config/target-pool.v2.yml --intl-db <db> --from <起> --to <止> --out snap.json

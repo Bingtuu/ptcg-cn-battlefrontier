@@ -2,6 +2,8 @@
 
 import importlib
 
+from resource_guards import requires_ptcgdb
+
 import battlefrontier
 
 
@@ -20,6 +22,7 @@ def test_cli_entrypoint_returns_zero() -> None:
     assert main([]) == 0
 
 
+@requires_ptcgdb
 def test_ptcgdb_sdk_importable() -> None:
     import ptcgdb.sdk
 

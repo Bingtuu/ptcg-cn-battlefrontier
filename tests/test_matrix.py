@@ -6,10 +6,9 @@
 
 from __future__ import annotations
 
-from pathlib import Path
-
 import pytest
 from pydantic import ValidationError
+from resource_guards import LOCAL_DB_PATH, requires_local_db
 
 from battlefrontier.data.pool import PoolEntry, TargetPool, load_target_pool
 from battlefrontier.runner.experiment import (
@@ -21,8 +20,8 @@ from battlefrontier.runner.experiment import (
 )
 from battlefrontier.runner.results_db import ResultsDB
 
-DB_PATH = Path(r"C:/Vibe Project/Pokearena/data/ptcg-cn.db")
-needs_db = pytest.mark.skipif(not DB_PATH.exists(), reason="本机无 ptcg-cn.db")
+DB_PATH = LOCAL_DB_PATH
+needs_db = requires_local_db
 
 QUERY = {k: "x" for k in ("window", "division", "basis", "min_n", "n_tournaments",
                           "snapshot", "name_group_rules_hash")}

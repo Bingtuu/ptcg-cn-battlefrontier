@@ -11,6 +11,7 @@ from pathlib import Path
 import pytest
 import yaml
 from helpers import deck60, energy, engine_at, main_state
+from resource_guards import LOCAL_DB_PATH, requires_local_db
 
 from battlefrontier.agent.mcts import Consideration, MCTSAgent
 from battlefrontier.agent.snapshot import SnapshotCollector
@@ -280,7 +281,7 @@ def test_pair_start_越界负数_显式报错(tmp_path):
 
 # ── CLI（pair_start）──────────────────────────────────────────
 
-_DB_PATH = Path("C:/Vibe Project/Pokearena/data/ptcg-cn.db")
+_DB_PATH = LOCAL_DB_PATH
 
 
 def test_cli_pair_start_负数_退出码1(tmp_path):
@@ -299,7 +300,7 @@ def _mini_pool(tmp_path, n_decks: int = 3) -> Path:
     return pool_path
 
 
-@pytest.mark.skipif(not _DB_PATH.exists(), reason="本机无 ptcg-cn.db")
+@requires_local_db
 def test_cli_pair_start_越界_退出码1(tmp_path):
     """3 配对迷你池 --pair-start 3（== len(prepared)）：越界显式报错退出码 1。"""
     pool_path = _mini_pool(tmp_path)
@@ -313,7 +314,7 @@ def test_cli_pair_start_越界_退出码1(tmp_path):
     assert not out.exists() or not list(out.glob("pair-*.jsonl"))
 
 
-@pytest.mark.skipif(not _DB_PATH.exists(), reason="本机无 ptcg-cn.db")
+@requires_local_db
 def test_cli_pair_start_续采_真实池(tmp_path):
     """3 配对迷你池 --pair-start 2：只产 pair-2 文件，header 种子区间 = [S+2, S+2]。"""
     pool_path = _mini_pool(tmp_path)

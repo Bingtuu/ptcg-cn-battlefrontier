@@ -9,6 +9,7 @@
 from __future__ import annotations
 
 import pytest
+from resource_guards import LOCAL_DB_PATH, requires_local_db, skip_unless_local_db
 
 from battlefrontier.engine.state import Supertype
 from battlefrontier.report import SIM_INTERPRETATION_NOTE
@@ -32,7 +33,7 @@ from battlefrontier.runner.play import GameResult
 from battlefrontier.runner.results_db import ResultsDB
 from tests.helpers import basic, energy, stage1
 
-DB_PATH = r"C:/Vibe Project/Pokearena/data/ptcg-cn.db"
+DB_PATH = str(LOCAL_DB_PATH)
 TERA_EEVEE = "mik_moe:711874"
 VS_DRAGAPULT = "mik_moe:711851"
 
@@ -103,6 +104,7 @@ def test_dsl_reject_no_doc_pokemon_rejected():
 
 @pytest.fixture(scope="module")
 def tera_eevee_deck():
+    skip_unless_local_db()
     from battlefrontier.data.deck import load_deck
 
     return load_deck(DB_PATH, TERA_EEVEE).cards
@@ -282,6 +284,7 @@ def _real_candidates(tmp_path, monkeypatch, top_n=6):
     return rep, cands, drop
 
 
+@requires_local_db
 def test_search_two_phase_schedule_and_ranking(tmp_path, monkeypatch):
     rep, cands, _ = _real_candidates(tmp_path, monkeypatch)
     # 两阶段各跑 baseline + variants，id 递增且分组名带 -s1/-s2
@@ -329,6 +332,7 @@ def test_confirm_row_knife_gate():
     assert rows[0].p_bonf == pytest.approx(min(1.0, rows[0].p * 2))
 
 
+@requires_local_db
 def test_format_swap_search_qualifier_header(tmp_path, monkeypatch):
     rep, _, drop = _real_candidates(tmp_path, monkeypatch)
     text = format_swap_search(rep)

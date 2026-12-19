@@ -5,6 +5,8 @@
 
 ## 当前
 
+**旁路 = 离线 GitHub Actions CI**：`.github/workflows/ci.yml` 在 push `main` 与 PR 上跑 ruff + pytest；无本机库 / local.yml / ptcgdb / 可选 torch 时相关测试 skip。产品行为未改。
+
 **当前焦点 = task 169：`bfsim field-pick` 现场装配不再静默套用日历默认窗**——`--from` / `--to` 只在「`--intl-db` 且没有 `--matrix-snap`」时被读取，并同时决定真实格与错位告警。这条路径上的 argparse 默认仍是 `2026-09-16..2026-11-14`，task 168 没有动它（该路径不写快照）。现改为与 `matchup-snap` 相同的省略即失败：缺任一端退出码 1，不查库、不打印选卡报告。没有换成新的写死窗，也没有滚动默认。显式传入的窗口（含手写的那一对）仍原样装配。`--matrix-snap` 不读这两个参数，窗口来自快照 meta；与快照同时传入的命令行窗口不改变报告。`window_gap_days > 28` 告警不变（等于 28 不告警）。不改池、不入库快照、不改 task 165 P1 与 task 167 的判决。`mik_moe:677868` 仍只是实验底板。详见 `tasks/done/task 169.md`。
 
 - 上一焦点 = task 168：`bfsim matchup-snap` 不再静默套用日历默认窗（2026-12-05）——`--from` 与 `--to` 必须同时显式给出，缺任一端退出码 1 且不落盘。去掉的默认是 `2026-09-16..2026-11-14`，没有换成新的写死窗，也没有滚动默认。显式传入的窗口（含手写的那一对）仍原样写入 meta。`field-pick` 的 `window_gap_days > 28` 告警不变（等于 28 不告警）。不改池、不入库快照、不改 task 165 P1 与 task 167 的判决。`mik_moe:677868` 仍只是实验底板。详见 `tasks/done/task 168.md`。

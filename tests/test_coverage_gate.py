@@ -6,9 +6,8 @@ tests/test_deck_check.py 先例（本机 config 指向的 ptcg-cn.db）。
 
 from __future__ import annotations
 
-from pathlib import Path
-
 import pytest
+from resource_guards import LOCAL_DB_PATH, requires_local_db
 
 from battlefrontier.dsl.loader import load_card_dir
 from battlefrontier.engine.state import CardDef, Supertype
@@ -20,9 +19,8 @@ from battlefrontier.runner.coverage import (
     strict_violations,
 )
 
-DB_PATH = Path(r"C:/Vibe Project/Pokearena/data/ptcg-cn.db")
+DB_PATH = LOCAL_DB_PATH
 GARDEVOIR_DECK = "mik_moe:644634"
-HAS_DB = DB_PATH.exists()
 
 
 def _lib(tmp_path, docs: dict[str, str]):
@@ -152,7 +150,7 @@ def test_run_coverages_matrix_按池去重(tmp_path, monkeypatch):
     assert covers[0].covered != ()
 
 
-@pytest.mark.skipif(not HAS_DB, reason="本机无 ptcg-cn.db")
+@requires_local_db
 def test_cli_run_默认打印覆盖率报告(tmp_path, capsys):
     from battlefrontier.cli import main
 
@@ -175,7 +173,7 @@ agents:
     assert "DSL 覆盖率" in out and "卡组 a" in out and "卡组 b" in out
 
 
-@pytest.mark.skipif(not HAS_DB, reason="本机无 ptcg-cn.db")
+@requires_local_db
 def test_cli_run_strict_全覆盖正常开跑(tmp_path, capsys):
     from battlefrontier.cli import main
 
@@ -206,7 +204,7 @@ agents:
         db.close()
 
 
-@pytest.mark.skipif(not HAS_DB, reason="本机无 ptcg-cn.db")
+@requires_local_db
 def test_cli_run_strict_无文档卡拒绝零局跑批(tmp_path, capsys):
     from battlefrontier.cli import main
     from battlefrontier.runner.results_db import ResultsDB
@@ -240,7 +238,7 @@ agents:
         db.close()
 
 
-@pytest.mark.skipif(not HAS_DB, reason="本机无 ptcg-cn.db")
+@requires_local_db
 def test_v2池卡组_strict口径全覆盖():
     from battlefrontier.data.deck import load_deck
     from battlefrontier.data.pool import load_target_pool

@@ -15,6 +15,8 @@ import json
 import pytest
 from helpers import deck60
 
+pytest.importorskip("torch", reason="未安装可选依赖 torch（M12 训练侧）")
+
 from battlefrontier.agent.action_features import ACTION_FEATURE_NAMES
 from battlefrontier.agent.features import FEATURE_NAMES
 from battlefrontier.agent.policy_features import (

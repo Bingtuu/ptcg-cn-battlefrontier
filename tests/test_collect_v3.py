@@ -17,6 +17,7 @@ from pathlib import Path
 import pytest
 import yaml
 from helpers import deck60, main_state
+from resource_guards import LOCAL_DB_PATH, requires_local_db
 
 from battlefrontier.agent.collect import FeatureCollector
 from battlefrontier.agent.eval_features import eval_v3_names, feature_vector_v3
@@ -258,10 +259,10 @@ def test_cli_collect_features_v3缺db_显式报错(tmp_path):
     assert rc == 1
 
 
-_DB_PATH = Path("C:/Vibe Project/Pokearena/data/ptcg-cn.db")
+_DB_PATH = LOCAL_DB_PATH
 
 
-@pytest.mark.skipif(not _DB_PATH.exists(), reason="本机无 ptcg-cn.db")
+@requires_local_db
 def test_cli_collect_features_v3端到端(tmp_path, capsys):
     """mini 池 3 配对 × 2 局 --feature-set v3：首行 header + 词表落账打印。"""
     from battlefrontier.agent.policy_features import build_card_vocab

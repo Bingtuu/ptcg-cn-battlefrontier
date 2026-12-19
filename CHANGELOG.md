@@ -7,6 +7,8 @@
 
 ### Added
 
+- 离线 GitHub Actions CI（`.github/workflows/ci.yml`）：push `main` 与 pull request 上跑 `ruff check` + `pytest`；不下载卡牌库、不装 `ptcgdb` / 可选 `torch`。依赖本机 `ptcg-cn.db`、`config/battlefrontier.local.yml`、`ptcgdb` 或 `torch` 的测试在资源缺失时干净 skip，资源在场时照常执行。共享守卫见 `tests/resource_guards.py`。
+
 - 邻域短清单（task 166）：`bfsim swap-search --list-only` 在调用方已经锁定的底板上，按合格场窗列出同 archetype 的印刷级一换一（`n_lists≥2`，`deck_id` 去重，默认 top-k=5、上限 8）以及 `--tech` 点名差，写出 `family_size` 与可选 prep 骨架（`--seed-start` 与 `--matrix-snap` 同进同退，每候选种子顺延 2000）。零对局、不调用 `run_swap_search`、清单不含胜率 / p 值 / 采纳字段。不带 `--list-only` 时 `--vs` / `--budget` 仍必填，搜索行为不变
 
 - ACE SPEC 槽位评估（task 164，Owner 提问驱动，零产品代码）：多龙巴鲁托「不公印章 vs 新冲天能量」prep 成对 40,000 局零失败——条件期望 78.1%→80.8%（Δ +2.7pp 新冲天能量方向），8/10 格正、胶着对局 +3.3~+5.5pp 全显著、无格显著为负；保守门字面未过（噪声级回吐 1 格）→ 不自动采纳，判决与机制读数留档 `tasks/done/task 164.md`；prep yml + 印刷级改表 deck 进版本控制

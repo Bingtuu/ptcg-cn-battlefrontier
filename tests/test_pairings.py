@@ -3,6 +3,8 @@
 import json
 import sqlite3
 
+import pytest
+
 from battlefrontier.cli import main
 from battlefrontier.data.pairings import pairing_contrast
 from battlefrontier.report.pairing_pack import (
@@ -128,3 +130,111 @@ def test_cli_pairings_writes_pack(tmp_path, capsys) -> None:
     assert "n=2" in captured and "对阵包：" in captured
     assert (out / "pairings.csv").is_file()
     assert (out / "pairings.md").is_file()
+
+
+# ── pairings 查询路径：省略窗口不得再静默套用 calibration 日历默认 ──
+
+STALE_FROM = "2025-04-11"
+STALE_TO = "2025-08-31"
+
+
+def _assert_pairings_window_refused(rc: int, out_dir, text: str) -> None:
+    assert rc == 1
+    assert not (out_dir / "pairings.md").exists()
+    assert not (out_dir / "pairings.csv").exists()
+    assert not (out_dir / "pairings.json").exists()
+    assert not (out_dir / "pairings.html").exists()
+    assert "--date-from" in text and "--date-to" in text
+    assert "必须" in text
+    assert STALE_FROM not in text
+    assert STALE_TO not in text
+    assert "真实对阵对照" not in text
+    assert "对阵包：" not in text
+
+
+def test_cli_pairings_省略两端窗口失败且不查库(tmp_path, capsys) -> None:
+    pool = tmp_path / "pool.yml"
+    pool.write_text(POOL, encoding="utf-8")
+    out = tmp_path / "out"
+    missing_db = tmp_path / "missing.db"
+    rc = main([
+        "pairings", "--pool", str(pool), "--db", str(missing_db),
+        "--out", str(out),
+    ])
+    _assert_pairings_window_refused(rc, out, capsys.readouterr().out)
+
+
+def test_cli_pairings_只给起点失败(tmp_path, capsys) -> None:
+    pool = tmp_path / "pool.yml"
+    pool.write_text(POOL, encoding="utf-8")
+    out = tmp_path / "out"
+    rc = main([
+        "pairings", "--pool", str(pool), "--db", str(_db(tmp_path)),
+        "--date-from", STALE_FROM, "--out", str(out),
+    ])
+    _assert_pairings_window_refused(rc, out, capsys.readouterr().out)
+
+
+def test_cli_pairings_只给终点失败(tmp_path, capsys) -> None:
+    pool = tmp_path / "pool.yml"
+    pool.write_text(POOL, encoding="utf-8")
+    out = tmp_path / "out"
+    rc = main([
+        "pairings", "--pool", str(pool), "--db", str(_db(tmp_path)),
+        "--date-to", STALE_TO, "--out", str(out),
+    ])
+    _assert_pairings_window_refused(rc, out, capsys.readouterr().out)
+
+
+def test_cli_pairings_help_不展示日历默认窗(capsys) -> None:
+    with pytest.raises(SystemExit) as caught:
+        main(["pairings", "--help"])
+    assert caught.value.code == 0
+    text = capsys.readouterr().out
+    assert STALE_FROM not in text
+    assert STALE_TO not in text
+    assert "必填" in text
+    assert "无日历默认" in text
+
+
+def test_cli_pairings_显式传入旧窗口仍照写(tmp_path, capsys) -> None:
+    """手写 2025-04-11..2025-08-31 仍合法；禁止的是不传参时的静默套用。"""
+    pool = tmp_path / "pool.yml"
+    pool.write_text(POOL, encoding="utf-8")
+    out = tmp_path / "out"
+    rc = main([
+        "pairings", "--pool", str(pool), "--db", str(_db(tmp_path)),
+        "--date-from", STALE_FROM, "--date-to", STALE_TO,
+        "--out", str(out),
+    ])
+    assert rc == 0
+    text = capsys.readouterr().out
+    assert f"窗口 {STALE_FROM}..{STALE_TO}" in text
+    payload = json.loads((out / "pairings.json").read_text(encoding="utf-8"))
+    assert payload["date_from"] == STALE_FROM
+    assert payload["date_to"] == STALE_TO
+
+
+def test_cli_pairings_显式换窗改报告(tmp_path, capsys) -> None:
+    """夹具对局在 2025-05-01；空窗与旧日历窗的 stdout 不同。"""
+    pool = tmp_path / "pool.yml"
+    pool.write_text(POOL, encoding="utf-8")
+    db = _db(tmp_path)
+
+    def run(date_from: str, date_to: str, tag: str) -> str:
+        out = tmp_path / tag
+        rc = main([
+            "pairings", "--pool", str(pool), "--db", str(db),
+            "--date-from", date_from, "--date-to", date_to,
+            "--out", str(out),
+        ])
+        assert rc == 0
+        text = capsys.readouterr().out
+        assert "真实对阵对照" in text
+        return text
+
+    live = run(STALE_FROM, STALE_TO, "live")
+    empty = run("2024-01-01", "2024-01-02", "empty")
+    assert live != empty
+    assert f"窗口 {STALE_FROM}..{STALE_TO}" in live
+    assert "窗口 2024-01-01..2024-01-02" in empty

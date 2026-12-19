@@ -450,18 +450,23 @@ def _cmd_run(args: argparse.Namespace) -> int:
 
 
 def _cmd_pairings(args: argparse.Namespace) -> int:
-    """池内 archetype 的真实逐桌对阵对照（task 073）。只读，不跑模拟。"""
+    """池内 archetype 的真实逐桌对阵对照（task 073）。只读，不跑模拟。
+
+    查询路径读取 `--date-from` / `--date-to`：两者必填，无日历默认窗。
+    缺任一端即失败，不查库、不打印对阵报告、不写对阵包。`--help` 不读取这两个参数。
+    """
     from battlefrontier.data.pairings import pairing_contrast
     from battlefrontier.data.pool import load_target_pool
-    from battlefrontier.report.calibration import (
-        REAL_BASIS,
-        REAL_DATE_FROM,
-        REAL_DATE_TO,
-    )
+    from battlefrontier.report.calibration import REAL_BASIS
     from battlefrontier.report.pairing_pack import (
         format_pairing_contrast,
         write_pairing_pack,
     )
+
+    if not args.date_from or not args.date_to:
+        print("[pairings 失败] 必须同时给出 --date-from 与 --date-to。"
+              "窗口没有默认值，省略不会套用任何日历窗。")
+        return 1
 
     pool = load_target_pool(args.pool)
     names = [d.en_archetype for d in pool.decks]
@@ -469,8 +474,8 @@ def _cmd_pairings(args: argparse.Namespace) -> int:
     try:
         rep = pairing_contrast(
             db_path, names,
-            date_from=args.date_from or REAL_DATE_FROM,
-            date_to=args.date_to or REAL_DATE_TO,
+            date_from=args.date_from,
+            date_to=args.date_to,
             basis=args.basis or REAL_BASIS,
             division=args.division,
             sample_limit=args.sample_limit,
@@ -1452,8 +1457,10 @@ def main(argv: list[str] | None = None) -> int:
     )
     pr_p.add_argument("--pool", required=True, help="目标卡组池 YAML（用其中 en_archetype）")
     pr_p.add_argument("--db", default=None, help="ptcg-cn.db 路径（缺省读本机配置）")
-    pr_p.add_argument("--date-from", default=None, help="窗口起（默认与 calibration 相同）")
-    pr_p.add_argument("--date-to", default=None, help="窗口止（默认与 calibration 相同）")
+    pr_p.add_argument("--date-from", default=None,
+                      help="窗口起（查询必填，无日历默认；省略即失败）")
+    pr_p.add_argument("--date-to", default=None,
+                      help="窗口止（查询必填，无日历默认；省略即失败）")
     pr_p.add_argument("--basis", default=None, help="默认 intl_aligned，与 calibration 相同")
     pr_p.add_argument("--division", default="master", help="赛区（默认 master；NULL 赛区也保留）")
     pr_p.add_argument("--sample-limit", type=int, default=20, help="原始行抽样上限（不是分母）")

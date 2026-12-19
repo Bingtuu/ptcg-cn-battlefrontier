@@ -47,6 +47,7 @@
 
 ### Changed
 
+- `bfsim pairings` 查询路径取消静默日历默认窗：`--date-from` 与 `--date-to` 不再在省略时套用 `2025-04-11`..`2025-08-31`（原先回落到 `calibration.py` 的 M6 真实侧常量）。两者必须同时显式给出，缺任一端退出码 1，不查库、不打印对阵报告、不写对阵包；没有换成新的写死窗，也没有滚动默认。显式传入的窗口（含手写的那一对）仍原样查询。`--help` 不读取这两个参数。`calibration` 命令的钉死窗口不改
 - `bfsim field-pick` 现场装配取消静默日历默认窗（task 169）：`--intl-db` 且未给 `--matrix-snap` 时，`--from` 与 `--to` 不再默认 `2026-09-16`..`2026-11-14`。两者必须同时显式给出，缺任一端退出码 1，不查库、不打印选卡报告；没有换成新的写死窗，也没有滚动默认。显式传入的窗口（含手写的那一对）仍原样装配。`--matrix-snap` 不读取这两个参数，窗口来自快照 meta。`window_gap_days > 28` 告警不变（等于 28 不告警）
 - `bfsim matchup-snap` 取消静默日历默认窗（task 168）：`--from` 与 `--to` 不再默认 `2026-09-16`..`2026-11-14`。两者必须同时显式给出，缺任一端退出码 1 且不写输出文件；没有换成新的写死窗，也没有滚动默认。显式传入的窗口（含手写的那一对）仍原样写入快照 meta。`field-pick` 的 `window_gap_days > 28` 告警不变（等于 28 不告警）
 - field-snap 探针 newer 判定收紧到合格口径（task 162，Grok 外部评审 2026-11-27 探针项采纳）：`_LATEST_TOURNAMENT_SQL` 复用 `QUALIFIED_WHERE` 单源（+`is_qual=0 AND is_team=0 AND static_weight IS NOT NULL`）——未加权/组队/资格赛永远进不了快照，不再触发 stale/newer 误报（真库实证：11-28/29 共 17 条未来赛事预告行使旧探针持续误报 newer；收紧后 detail 指向真实最新合格赛事 2026-11-22）；无漏报——未加权赛事加权完成后由 backfill 路径（qualified_count/content hash）判出；no_baseline 措辞对齐合格口径；5 新测

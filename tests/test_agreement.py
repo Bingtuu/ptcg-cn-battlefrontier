@@ -12,6 +12,7 @@ from pathlib import Path
 import pytest
 import yaml
 from helpers import deck60
+from resource_guards import LOCAL_DB_PATH, requires_local_db
 
 from battlefrontier.cli import main as cli_main
 from battlefrontier.runner.agreement import (
@@ -193,9 +194,9 @@ class TestCli:
                        "--iterations", "2", "--eval-cutoff-turns", "5"])
         assert rc == 1
 
-    _DB_PATH = Path("C:/Vibe Project/Pokearena/data/ptcg-cn.db")
+    _DB_PATH = LOCAL_DB_PATH
 
-    @pytest.mark.skipif(not _DB_PATH.exists(), reason="本机无 ptcg-cn.db")
+    @requires_local_db
     def test_collect_snapshots_cli_真实池冒烟(self, tmp_path) -> None:
         """target-pool.v1 前两个 archetype（1 配对）× 1 局 1×1 教师：header +
         快照行落盘，可载入评估。"""

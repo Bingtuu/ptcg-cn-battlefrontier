@@ -5,17 +5,19 @@
 """
 
 import pytest
+from resource_guards import LOCAL_DB_PATH, skip_unless_local_db
 
 from battlefrontier.data import load_deck
 from battlefrontier.dsl import load_card_dir
 from battlefrontier.engine.state import Supertype
 
-DB_PATH = r"C:/Vibe Project/Pokearena/data/ptcg-cn.db"
+DB_PATH = str(LOCAL_DB_PATH)
 GARDEVOIR_DECK = "mik_moe:644634"
 
 
 @pytest.fixture(scope="module")
 def loaded():
+    skip_unless_local_db()
     return load_deck(DB_PATH, GARDEVOIR_DECK)
 
 

@@ -13,6 +13,7 @@ from pathlib import Path
 import pytest
 import yaml
 from helpers import deck60, energy, main_state
+from resource_guards import LOCAL_DB_PATH, requires_local_db
 
 from battlefrontier.agent.collect import FeatureCollector
 from battlefrontier.agent.features import FEATURE_NAMES
@@ -230,10 +231,10 @@ def test_run_collect_确定性_同参两跑字节全等(tmp_path):
 
 # ── CLI 端到端（真实池冒烟，无本机 db 时跳过）──────────────
 
-_DB_PATH = Path("C:/Vibe Project/Pokearena/data/ptcg-cn.db")
+_DB_PATH = LOCAL_DB_PATH
 
 
-@pytest.mark.skipif(not _DB_PATH.exists(), reason="本机无 ptcg-cn.db")
+@requires_local_db
 def test_cli_collect_features_真实池端到端(tmp_path):
     """target-pool.v1 前三个 archetype（3 配对）× 2 局：3 个 JSONL + schema 校验。"""
     full = yaml.safe_load(Path("config/target-pool.v1.yml").read_text(encoding="utf-8"))

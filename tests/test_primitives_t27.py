@@ -28,6 +28,7 @@ from types import SimpleNamespace
 
 import pytest
 from helpers import energy, inst, main_state
+from resource_guards import LOCAL_DB_PATH, requires_local_db
 
 from battlefrontier.dsl import parse_card_doc
 from battlefrontier.dsl.chooser import condition_met
@@ -194,10 +195,8 @@ def test_tera_bench_attack_damage_immune() -> None:
 
 # ── ACE SPEC 校验钉住（清单 3，D-027-2）─────────────────────────────────
 
-from pathlib import Path
-
-DB_PATH = Path(r"C:/Vibe Project/Pokearena/data/ptcg-cn.db")
-needs_db = pytest.mark.skipif(not DB_PATH.exists(), reason="本机无 ptcg-cn.db")
+DB_PATH = LOCAL_DB_PATH
+needs_db = requires_local_db
 
 POOL_DECK_IDS = (
     "mik_moe:644634",  # 沙奈朵（秘密箱）

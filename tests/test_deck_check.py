@@ -6,6 +6,7 @@
 from __future__ import annotations
 
 import pytest
+from resource_guards import LOCAL_DB_PATH, requires_local_db, skip_unless_local_db
 
 from battlefrontier.runner.deck_check import (
     DeckCheckReport,
@@ -13,13 +14,14 @@ from battlefrontier.runner.deck_check import (
     format_deck_check,
 )
 
-DB_PATH = r"C:/Vibe Project/Pokearena/data/ptcg-cn.db"
+DB_PATH = str(LOCAL_DB_PATH)
 GARDEVOIR_DECK = "mik_moe:644634"
 
 
 @pytest.fixture(scope="module")
 def gard_list(tmp_path_factory):
     """真实 db：从 Gardevoir 赛事卡组生成印刷级 decklist txt。"""
+    skip_unless_local_db()
     from battlefrontier.data import load_deck
 
     loaded = load_deck(DB_PATH, GARDEVOIR_DECK)
@@ -42,6 +44,7 @@ def test_check_decklist_合法卡表_体检通过(gard_list):
     assert "60" in text and "宝可梦" in text and "DSL" in text
 
 
+@requires_local_db
 def test_check_decklist_张数不足_显式报错(tmp_path):
     p = tmp_path / "bad.txt"
     p.write_text("4 沙奈朵ex\n", encoding="utf-8")
@@ -49,6 +52,7 @@ def test_check_decklist_张数不足_显式报错(tmp_path):
         check_decklist(DB_PATH, p)
 
 
+@requires_local_db
 def test_check_decklist_卡名未命中_显式报错(tmp_path):
     p = tmp_path / "bad.txt"
     p.write_text("60 不存在的卡名xyz\n", encoding="utf-8")

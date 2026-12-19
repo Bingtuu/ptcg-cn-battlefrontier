@@ -9,6 +9,7 @@ from pathlib import Path
 
 import pytest
 from helpers import engine_at, inst, main_state
+from resource_guards import LOCAL_DB_PATH, requires_local_db, requires_ptcgdb
 
 from battlefrontier.dsl.loader import (
     CardLibrary,
@@ -175,6 +176,7 @@ def test_prepare装配_同名无文档_纯vanilla_无告警():
     assert set(effects) == set() and warnings == []
 
 
+@requires_ptcgdb
 def test_prepare_variant_换入卡按_card_id_补入文档_缺失带告警(monkeypatch):
     """换入卡不在 baseline 卡组：从定义库按 card_id 补入；印刷未覆盖且同名有文档 → 告警。"""
     import types
@@ -284,6 +286,7 @@ def _prep_115(lib):
         deck_a_id="a", deck_b_id="b", data_version="test")
 
 
+@requires_ptcgdb
 def test_prepare_variant_in_id_指定覆盖印刷(monkeypatch):
     """task 115：in_id 给定时按印刷解析（可命中 DSL 覆盖印刷），同名 search 首命中不再唯一路径。"""
     import battlefrontier.runner.experiment as exp_mod
@@ -312,6 +315,7 @@ def test_prepare_variant_in_id_指定覆盖印刷(monkeypatch):
     assert not [w for w in new_prep.warnings if "X-2" in w]
 
 
+@requires_ptcgdb
 def test_prepare_variant_in_id_未命中_显式报错(monkeypatch):
     import pytest
 
@@ -336,6 +340,7 @@ def test_prepare_variant_in_id_未命中_显式报错(monkeypatch):
         prepare_variant(prep, variant, ":memory:", cards_dir="unused")
 
 
+@requires_ptcgdb
 def test_prepare_variant_in_id_与卡名不一致_显式报错(monkeypatch):
     import pytest
 
@@ -361,6 +366,7 @@ def test_prepare_variant_in_id_与卡名不一致_显式报错(monkeypatch):
         prepare_variant(prep, variant, ":memory:", cards_dir="unused")
 
 
+@requires_ptcgdb
 def test_prepare_variant_in_id_同名未覆盖印刷_告警不硬错(monkeypatch):
     """in_id 指到 DSL 未覆盖印刷：与现状 vanilla 结算同规则——告警透传、不挂载、不抛错。"""
     import battlefrontier.runner.experiment as exp_mod
@@ -418,7 +424,7 @@ def test_退环境且池内零使用_文件出库():
 
 # ── db 依赖：prepare 集成 + 池内覆盖回归 ──────────────────
 
-DB_PATH = Path(r"C:/Vibe Project/Pokearena/data/ptcg-cn.db")
+DB_PATH = LOCAL_DB_PATH
 POOL_DECKS = ["mik_moe:644634", "mik_moe:650353", "mik_moe:652967", "mik_moe:655545",
               "mik_moe:655776", "mik_moe:643572", "mik_moe:655513", "mik_moe:648346",
               "mik_moe:655512"]
@@ -428,7 +434,7 @@ POOL_DECKS = ["mik_moe:644634", "mik_moe:650353", "mik_moe:652967", "mik_moe:655
 # 类有 DSL），同名多文本严格拆分、合法不挂载
 VANILLA_UNCOVERED_OK = {"CSV4C-099", "CSV9C-096"}
 
-needs_db = pytest.mark.skipif(not DB_PATH.exists(), reason="本机无 ptcg-cn.db")
+needs_db = requires_local_db
 
 
 @needs_db

@@ -10,6 +10,7 @@ import json
 from types import SimpleNamespace
 
 from helpers import deck60
+from resource_guards import requires_local_config
 
 from battlefrontier.cli import main as cli_main
 from battlefrontier.runner import snapshot as snapshot_mod
@@ -115,6 +116,7 @@ def test_教师evaluator与cutoff透传_到达MCTSAgent构造(monkeypatch):
         assert kwargs["evaluator_path"] == "models/eval-linear-v1.json"
 
 
+@requires_local_config
 def test_cli_新flags接线_注入teacher与mix(monkeypatch, tmp_path, capsys):
     """--evaluator-path/--eval-cutoff-turns 注入 teacher dict；--mix-population
     透传 mix=True——与 --mix-population 相互独立，缺省 None = 不注入。"""

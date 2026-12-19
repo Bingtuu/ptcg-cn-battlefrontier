@@ -9,6 +9,7 @@ from __future__ import annotations
 from types import SimpleNamespace
 
 import pytest
+from resource_guards import requires_ptcgdb
 
 from battlefrontier.data.pool import PoolEntry, TargetPool
 from battlefrontier.report.calibration import (
@@ -353,6 +354,7 @@ class _FakeSdk:
         self.closed = True
 
 
+@requires_ptcgdb
 def test_cli_calibration_出表_rc0(db_path, tmp_path, capsys, monkeypatch):
     from battlefrontier.cli import main
 
@@ -373,6 +375,7 @@ def test_cli_calibration_出表_rc0(db_path, tmp_path, capsys, monkeypatch):
     assert fake.closed
 
 
+@requires_ptcgdb
 def test_cli_calibration_默认写出双轨包(db_path, tmp_path, capsys, monkeypatch):
     """task 072：同一份 CalibrationReport 落 md/html/csv/json。"""
     import json

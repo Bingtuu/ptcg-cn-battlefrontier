@@ -3,10 +3,12 @@
 from __future__ import annotations
 
 from helpers import make_e2e_dist
+from resource_guards import requires_ptcgdb
 
 from battlefrontier.data.backend import backend_data_version, open_backend
 
 
+@requires_ptcgdb
 def test_open_backend_目录走jsonl_文件走sqlite(tmp_path):
     from ptcgdb.sdk import DbBackend, JsonlBackend
 
@@ -29,6 +31,7 @@ def test_open_backend_目录走jsonl_文件走sqlite(tmp_path):
         db.close()
 
 
+@requires_ptcgdb
 def test_backend_data_version_jsonl_锚schema版本(tmp_path):
     dist = make_e2e_dist(tmp_path)
     v = backend_data_version(dist)

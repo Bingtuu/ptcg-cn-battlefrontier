@@ -36,5 +36,11 @@ include = ["battlefrontier*"]
 [tool.ruff]
 target-version = "py312"
 
+[tool.ruff.lint.per-file-ignores]
+# torch 缺失时须在 import train_policy 之前 importorskip，后续 import 触发 E402
+"tests/test_cli_train_policy.py" = ["E402"]
+"tests/test_policy_train.py" = ["E402"]
+"tests/test_train_policy_weights.py" = ["E402"]
+
 [tool.pytest.ini_options]
 testpaths = ["tests"]

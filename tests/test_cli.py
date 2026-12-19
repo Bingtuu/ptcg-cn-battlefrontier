@@ -2,12 +2,12 @@
 
 from pathlib import Path
 
-import pytest
+from resource_guards import LOCAL_DB_PATH, requires_local_db
 
 from battlefrontier.cli import main
 from battlefrontier.runner.results_db import ResultsDB
 
-DB_PATH = Path(r"C:/Vibe Project/Pokearena/data/ptcg-cn.db")
+DB_PATH = LOCAL_DB_PATH
 
 CLI_YAML = """
 name: cli-e2e
@@ -27,7 +27,7 @@ def test_cli_no_args_placeholder(capsys):
     assert "battlefrontier" in capsys.readouterr().out
 
 
-@pytest.mark.skipif(not DB_PATH.exists(), reason="本机无 ptcg-cn.db")
+@requires_local_db
 def test_cli_run_end_to_end(tmp_path, capsys):
     exp = tmp_path / "exp.yml"
     exp.write_text(CLI_YAML, encoding="utf-8")
@@ -154,7 +154,7 @@ effects:
       - {{action: shuffle_deck}}
 """
 
-needs_db = pytest.mark.skipif(not DB_PATH.exists(), reason="本机无 ptcg-cn.db")
+needs_db = requires_local_db
 
 
 def _check_db(tmp_path, ids: str, capsys):

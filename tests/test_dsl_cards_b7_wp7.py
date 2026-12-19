@@ -26,8 +26,8 @@
 
 from pathlib import Path
 
-import pytest
 from helpers import basic, energy, in_play, inst, main_state
+from resource_guards import LOCAL_DB_PATH, requires_local_db
 
 from battlefrontier.cli import main as cli_main
 from battlefrontier.dsl import parse_card_doc
@@ -38,8 +38,8 @@ from battlefrontier.engine.rng import RandomSource
 from battlefrontier.engine.state import AttackDef, CardDef, SpecialCondition
 
 CARDS_DIR = Path(__file__).parent.parent / "cards"
-DB_PATH = Path(r"C:/Vibe Project/Pokearena/data/ptcg-cn.db")
-needs_db = pytest.mark.skipif(not DB_PATH.exists(), reason="本机无 ptcg-cn.db")
+DB_PATH = LOCAL_DB_PATH
+needs_db = requires_local_db
 
 TOWN_DOC = load_card_doc(CARDS_DIR / "化朗镇.yml")
 CHIYU_DOC = load_card_doc(CARDS_DIR / "古玉鱼-嫉妒业火.yml")

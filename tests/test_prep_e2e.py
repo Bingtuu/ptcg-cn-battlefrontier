@@ -9,6 +9,7 @@ from pathlib import Path
 
 import yaml
 from helpers import e2e_decklist, make_e2e_dist
+from resource_guards import requires_ptcgdb
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
 
@@ -48,6 +49,7 @@ def _game_rows(db_path: Path) -> list[tuple]:
         con.close()
 
 
+@requires_ptcgdb
 def test_cli_run_端到端_预检模拟落库报告_与API逐局一致(tmp_path):
     """E2E 决策（task 158 spike 落档）：open_jsonl fixture 后端（jsonl dist
     目录，离线可跑、零真实上游依赖）——CLI run（含 strict 预检）8 局落库，

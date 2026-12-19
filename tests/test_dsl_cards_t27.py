@@ -22,8 +22,8 @@ place_damage_counters distribute + 计数词 attached_energy_on_both_actives）�
 
 from pathlib import Path
 
-import pytest
 from helpers import basic, energy, in_play, inst, main_state
+from resource_guards import LOCAL_DB_PATH, requires_local_db
 
 from battlefrontier.cli import main as cli_main
 from battlefrontier.dsl.loader import load_card_doc
@@ -33,8 +33,8 @@ from battlefrontier.engine.rng import RandomSource
 from battlefrontier.engine.state import AttackDef, CardDef, CardInstance
 
 CARDS_DIR = Path(__file__).parent.parent / "cards"
-DB_PATH = Path(r"C:/Vibe Project/Pokearena/data/ptcg-cn.db")
-needs_db = pytest.mark.skipif(not DB_PATH.exists(), reason="本机无 ptcg-cn.db")
+DB_PATH = LOCAL_DB_PATH
+needs_db = requires_local_db
 
 STAMP_DOC = load_card_doc(CARDS_DIR / "不公印章.yml")
 BELT_DOC = load_card_doc(CARDS_DIR / "极限腰带.yml")

@@ -14,8 +14,8 @@ protection 能量来源）：
 
 from pathlib import Path
 
-import pytest
 from helpers import basic, energy, in_play, inst, main_state
+from resource_guards import LOCAL_DB_PATH, requires_local_db
 
 from battlefrontier.cli import main as cli_main
 from battlefrontier.dsl.loader import load_card_doc
@@ -30,8 +30,8 @@ from battlefrontier.engine.state import (
 )
 
 CARDS_DIR = Path(__file__).parent.parent / "cards"
-DB_PATH = Path(r"C:/Vibe Project/Pokearena/data/ptcg-cn.db")
-needs_db = pytest.mark.skipif(not DB_PATH.exists(), reason="本机无 ptcg-cn.db")
+DB_PATH = LOCAL_DB_PATH
+needs_db = requires_local_db
 
 JET_DOC = load_card_doc(CARDS_DIR / "喷射能量.yml")
 NIGHT_DOC = load_card_doc(CARDS_DIR / "夜光能量.yml")

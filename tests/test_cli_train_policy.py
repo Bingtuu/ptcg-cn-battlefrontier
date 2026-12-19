@@ -15,6 +15,9 @@ import json
 
 import pytest
 from helpers import deck60
+from resource_guards import requires_local_config
+
+pytest.importorskip("torch", reason="未安装可选依赖 torch（M12 训练侧）")
 
 from battlefrontier.agent import policy_features
 from battlefrontier.agent.policy_features import (
@@ -56,6 +59,7 @@ def snapshot_dir(tmp_path_factory):
 
 
 class TestTrainPolicyPoolV2:
+    @requires_local_config
     def test_pool提供产出v2资产(self, snapshot_dir, tmp_path,
                                 monkeypatch, capsys) -> None:
         recorded: dict[str, tuple] = {}

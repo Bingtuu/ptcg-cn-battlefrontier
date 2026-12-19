@@ -196,6 +196,12 @@ bfsim calibration my-matrix.yml             # 模拟 vs 真实赛事 matchup 偏
 
 偏差表逐格给出模拟胜率（含置信区间）与真实赛事胜率的差值 Δ，按 |Δ| 降序，并附加权平均 |Δ| 等汇总——用于校准模拟与真实环境的偏差。
 
+只读对阵对照（task 073）走 `bfsim pairings`。查询路径上 `--date-from` 与 `--date-to` 必须同时给出：省略任一端即失败，不查库、不打印对阵报告，没有日历默认窗。`--help` 不读取这两个参数。
+
+```bash
+bfsim pairings --pool config/target-pool.v2.yml --db <db> --date-from <起> --date-to <止> --out results/v2-pairings
+```
+
 ### 7. 启发式参数自调优
 
 `bfsim tune` 对启发式 AI 的决策参数（评分权重 / 决策开关）做坐标下降搜索：候选参数 vs 默认参数在训练对阵集上配对对局，逐维采纳显著提升（>噪声门槛）的取值：

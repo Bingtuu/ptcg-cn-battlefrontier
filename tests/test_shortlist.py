@@ -554,6 +554,28 @@ def test_未加权场不进总体_缺表报错且无_limit50_退路(tmp_path, mo
     assert not (out / "shortlist.json").exists()
 
 
+def test_有_format_列时_expanded_对照表不入总体(tmp_path, monkeypatch):
+    """task 170：tournaments.format 存在时，短清单对照总体只收 standard。"""
+    base = _counts([("OUT", 1), ("KEEP", 1)])
+    swap = _counts([("IN", 1), ("KEEP", 1)])
+    world = (
+        World(tmp_path, monkeypatch)
+        .card("OUT", "换出").card("IN", "换入").card("KEEP", "保留")
+        .cover("IN")
+        .deck(BASE, base)
+        .deck("mik_moe:10", swap)
+        .deck("mik_moe:11", swap)
+        .appear("t1", "mik_moe:10", "2026-11-02")
+        .appear("t2", "mik_moe:11", "2026-11-03")
+    )
+    world.con.execute("ALTER TABLE tournaments ADD COLUMN format TEXT")
+    world.con.execute("UPDATE tournaments SET format='standard' WHERE tournament_id='t1'")
+    world.con.execute("UPDATE tournaments SET format='expanded' WHERE tournament_id='t2'")
+    data, _out = world.finish()
+    assert data["population"]["n_lists"] == 1
+    assert data["candidates"] == []
+
+
 def test_底板_archetype_不在池内拒绝(tmp_path, monkeypatch):
     world = (
         World(tmp_path, monkeypatch)

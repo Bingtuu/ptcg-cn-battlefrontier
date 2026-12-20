@@ -248,7 +248,7 @@ bfsim field-pick --field <snap.json> --pool config/target-pool.v2.yml --matrix-s
 一场比赛的端到端备赛流程一键编排（场刷新 → field-pick → 报名卡组 × 池内全对手成对跑批 → 批次判读 + 证据包 → 统一报告）：
 
 ```bash
-bfsim field-snap --probe --snap results/field-snap-<旧>.json   # 就绪探针：退出码 0=新鲜 / 3=有新数据（签名双判 newer/backfill + 合格行内容签名）
+bfsim field-snap --probe --snap results/field-snap-<旧>.json   # 就绪探针：退出码 0=新鲜 / 3=有新数据（签名双判 newer/backfill + 合格行内容签名；合格口径只保留 standard；有表无 N 会明示但不改退出码）
 bfsim prep experiments/prep.example.yml --workers 16           # 全量（场刷新 + 选卡 + 成对跑批 + 判读 + 证据包）
 bfsim prep experiments/prep.example.yml --pick-only            # 只跑场刷新 + field-pick（零对局）
 bfsim mod-check --results <db> --batch results/prep-<名>/batch.json \
@@ -264,8 +264,8 @@ prep yml 能力面（task 157–161）：`entry.deck_id`（基线表）+ `entry.
 
 **实战全流程**（task 163 全链路实证样板，新场窗 2026-11-01..11-22）：
 
-1. **数据就绪**：`bfsim field-snap --probe --snap <旧快照>`——探针按**合格口径**（master / 非组队 / 非 qual / 已加权）报 newer/backfill（task 162），未加权或预告赛事不误报；探针不动就不跑批。
-2. **场快照**：`bfsim field-snap --from <起> --to <止> --out results/field-snap-<日期>.json`——meta 自含签名，`sig.n_qualified` 与上游直查对账。
+1. **数据就绪**：`bfsim field-snap --probe --snap <旧快照>`——探针按**合格口径**（standard / master / 非组队 / 非 qual / 已加权）报 newer/backfill（task 162 / 170），未加权或预告赛事不误报；若有「有牌表但无权重/人数」的 standard 场，即使 fresh 也会明示场次，不改退出码。探针不动就不跑批。
+2. **场快照**：`bfsim field-snap --from <起> --to <止> --out results/field-snap-<日期>.json`——meta 自含签名与 `format: standard`，`sig.n_qualified` 与上游直查对账。
 3. **选卡**：`bfsim field-pick --field <快照> --pool <池> --matrix-snap <矩阵快照>`（池版本不变则矩阵快照复用，零对局）——期望胜率 + 登顶率排序是**输入不是判决**：结合历史判读资产（已有改表验证）与风险读数（劣势对局）拍板，理由成文。
 4. **prep 跑批**：每候选一个 prep yml——首选无改表资产走 base-only，带预验证改表走 paired；`seed_start` 与全部历史不重叠（`grep -rhoE "seed_start: [0-9]+" experiments/ | sort -u` 查重），`family_size` 诚实口径（单一预注册改表 = 1，扫描 M 个候选 = M）。
 5. **判读**：报告自带四门（全正 / 全显著 / 零回吐 / COMPLETE）+ 池内条件期望 + Bo3/瑞士轮换算；门是保守口径——字面未过 ≠ 方向错误，逐格 Δ/p 与机制读数一并看（例：噪声级回吐格不否定整体方向，但按纪律不自动采纳）。

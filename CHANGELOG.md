@@ -47,6 +47,7 @@
 
 ### Changed
 
+- field-snap 合格口径只保留 `standard`，探针显式报告有表无 N（task 170，Owner 2026-12-20 拍板）：有 `tournaments.format` 时，probe / 签名（`n_qualified`、`content_sha256`、latest）与导出同口径排除 `expanded`；无 format 列的轻量 fixture 干净退化。`stats_usage` 无 format 参数，导出只读备份上游库，仅在临时副本上剔除 expanded 后再调用钉口径 `stats_usage`，不改上游、不发明权重。新快照 `meta.format` 与 `sig.format` 记 `"standard"`，旧快照缺键时 probe 不崩。`QUALIFIED_WHERE` 原句不动。`--probe` 对 `date >=` 快照起点、有牌表但 `static_weight IS NULL` 的 standard 个人常规赛明示「有 X 场有牌表但无权重/人数，未进合格口径」及明细；0 出场空预告不报；fresh / stale 与退出码 0 / 3 不变。短清单对照总体在有 format 列时同样只收 standard
 - `bfsim pairings` 查询路径取消静默日历默认窗：`--date-from` 与 `--date-to` 不再在省略时套用 `2025-04-11`..`2025-08-31`（原先回落到 `calibration.py` 的 M6 真实侧常量）。两者必须同时显式给出，缺任一端退出码 1，不查库、不打印对阵报告、不写对阵包；没有换成新的写死窗，也没有滚动默认。显式传入的窗口（含手写的那一对）仍原样查询。`--help` 不读取这两个参数。`calibration` 命令的钉死窗口不改
 - `bfsim field-pick` 现场装配取消静默日历默认窗（task 169）：`--intl-db` 且未给 `--matrix-snap` 时，`--from` 与 `--to` 不再默认 `2026-09-16`..`2026-11-14`。两者必须同时显式给出，缺任一端退出码 1，不查库、不打印选卡报告；没有换成新的写死窗，也没有滚动默认。显式传入的窗口（含手写的那一对）仍原样装配。`--matrix-snap` 不读取这两个参数，窗口来自快照 meta。`window_gap_days > 28` 告警不变（等于 28 不告警）
 - `bfsim matchup-snap` 取消静默日历默认窗（task 168）：`--from` 与 `--to` 不再默认 `2026-09-16`..`2026-11-14`。两者必须同时显式给出，缺任一端退出码 1 且不写输出文件；没有换成新的写死窗，也没有滚动默认。显式传入的窗口（含手写的那一对）仍原样写入快照 meta。`field-pick` 的 `window_gap_days > 28` 告警不变（等于 28 不告警）

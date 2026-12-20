@@ -17,8 +17,8 @@
 ## 设计定案
 
 - **D-170-1 format 过滤是附加条件，不改写 `QUALIFIED_WHERE`。** 既有 `(division master-or-NULL) AND is_qual=0 AND is_team=0 AND basis=cn AND static_weight IS NOT NULL` 保持原句。有 `tournaments.format` 时再要求 `format = 'standard'`；无 `tournaments` 表或无 `format` 列时干净退化，既有轻量 fixture 行为不变。
-- **D-170-2 导出只读过滤。** 上游库只读。有 format 列时，把库备份到临时副本，仅在副本上剔除 `format != 'standard'` 的赛事，再对副本调用钉口径 `stats_usage`。不改上游、不改写 `static_weight`、不重算权重。无 format 列时仍直接读原路径。
-- **D-170-3 快照记录口径。** 新快照 `meta.format` 与 `meta.sig.format` 均为 `"standard"`。旧快照缺这两键时 probe 不崩，仍按日期 / 签名比对。
+- **D-170-2 导出只读过滤。** 上游库只读。有 format 列时，把库备份到临时副本，仅在副本上剔除 `format != 'standard'` 的赛事，再对副本调用钉口径 `stats_usage`。不改上游、不改写 `static_weight`、不重算权重。无 format 列时仍直接读原路径。backup 或剔除失败时关闭连接并删除临时副本，再抛出原异常，不在 `/tmp` 留 591MB 级残留。
+- **D-170-3 快照记录口径。** 仅当 sqlite 源确实带 `tournaments.format`（走过 standard 过滤，或确认库内已无非 standard 行）时，新快照才写 `meta.format` 与 `meta.sig.format` = `"standard"`。jsonl dist 目录与无 format 列的库未做该过滤，省略这两键，不误标。旧快照缺这两键时 probe 不崩，仍按日期 / 签名比对。
 - **D-170-4 有表无 N 只报告。** 扫描 `date >=` 快照 `date_from`（无窗则全库）且符合 standard + cn + master-or-NULL + 非 qual + 非 team + `static_weight IS NULL`、且 `deck_appearances` 行数 > 0 的赛事。0 出场空预告不计入。缺 `deck_appearances` 表时报告空列表。fresh / stale 与退出码不变；即使 fresh 也打印「有 X 场有牌表但无权重/人数，未进合格口径」。
 - **D-170-5 短清单同口径。** `swap-search --list-only` 复用合格场窗。有 `tournaments.format` 时同样只收 standard，避免 expanded 牌表进入对照总体。
 
@@ -26,7 +26,8 @@
 
 - [x] 有 `tournaments.format` 时，窗内 expanded 合格行不计入 `qualified_count` / `content_sha256` / 探针 latest；窗外仅新增 expanded 合格赛事不判 newer。
 - [x] 导出在有 format 列时对临时副本调用 `stats_usage`，副本不含 expanded；上游原库行数与内容不变。无 format 列时仍打开原路径。
-- [x] 新快照 `meta.format` 与 `sig.format` 为 `"standard"`。旧快照无 format 键时 probe 不崩。
+- [x] sqlite 且有 format 列时，新快照 `meta.format` 与 `sig.format` 为 `"standard"`。jsonl 目录与无 format 列的库不写这两键。旧快照无 format 键时 probe 不崩。
+- [x] `_write_standard_copy` 在 backup 失败时删除临时文件，不留残留。
 - [x] 轻量 fixture（仅 `v_tournament_weights`、无 tournaments / 无 format）既有 probe / export 测试保持通过。
 - [x] 有表无 N：结构化结果含计数与明细（`tournament_id` / `date` / `n_appearances` / `name` 如有）；文本含「有 X 场有牌表但无权重/人数，未进合格口径」；fresh 仍 exit 0。
 - [x] 0 出场空预告不进入有表无 N 告警。
@@ -53,4 +54,5 @@
   - `ruff check .` → All checks passed
   - `python3 -m pytest -q` → 2156 passed, 59 skipped
 - **未改**：池文件、task 165 P1、task 167 判决、报名表、PR #10。
-- **遗留**：无本机真库，未做 12 月初窗 19 场对账；口径由夹具覆盖。jsonl 目录导出不走 sqlite format 副本（field-snap 探针本就 sqlite-only）。
+- **补修（PR #41 审阅）**：`_write_standard_copy` 异常路径关闭连接并删除临时 `.db`；jsonl 目录与无 format 列导出不再误标 `format=standard`。
+- **遗留**：jsonl 目录导出不走 sqlite format 副本（field-snap 探针本就 sqlite-only），因此也不标注 `format=standard`。

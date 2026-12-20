@@ -173,26 +173,49 @@ def _needs_standard_copy(db_path: str | Path) -> bool:
         con.close()
 
 
+def _backup_sqlite(src_con: sqlite3.Connection,
+                   dst_con: sqlite3.Connection) -> None:
+    """只读源库备份到目标连接。单测可替换此入口以注入 backup 失败。"""
+    src_con.backup(dst_con)
+
+
+def _sqlite_has_format(db_path: str | Path) -> bool:
+    """sqlite 文件且 tournaments 带 format 列时，才能确认 / 执行 standard 过滤。"""
+    path = Path(db_path)
+    if path.is_dir() or not path.exists():
+        return False
+    con = _connect_ro(path)
+    try:
+        return "format" in _columns(con, "tournaments")
+    finally:
+        con.close()
+
+
 def _write_standard_copy(db_path: str | Path) -> Path:
     """只读备份上游库，仅在副本上剔除 expanded（及其他非 standard）。
 
     不改上游文件，不改写 static_weight。真库 v_tournament_weights 是
     tournaments 上的视图，删非 standard 行后视图自然不再包含它们；若夹具
-    把该名建成表，同步删对应行。
+    把该名建成表，同步删对应行。backup 或剔除失败时关闭连接并删除临时
+    文件，再把原异常抛出，避免 591MB 级副本残留在 /tmp。
     """
     src = Path(db_path).resolve()
     fd, tmp_name = tempfile.mkstemp(prefix="field-snap-standard-", suffix=".db")
     os.close(fd)
     dst = Path(tmp_name)
-    src_con = _connect_ro(src)
-    dst_con = sqlite3.connect(dst)
+    src_con: sqlite3.Connection | None = None
+    dst_con: sqlite3.Connection | None = None
+    con: sqlite3.Connection | None = None
+    ok = False
     try:
-        src_con.backup(dst_con)
-    finally:
+        src_con = _connect_ro(src)
+        dst_con = sqlite3.connect(dst)
+        _backup_sqlite(src_con, dst_con)
         dst_con.close()
+        dst_con = None
         src_con.close()
-    con = sqlite3.connect(dst)
-    try:
+        src_con = None
+        con = sqlite3.connect(dst)
         con.execute("PRAGMA foreign_keys = OFF")
         ids = [r[0] for r in con.execute(
             "SELECT tournament_id FROM tournaments "
@@ -215,9 +238,14 @@ def _write_standard_copy(db_path: str | Path) -> Path:
                 f"DELETE FROM tournaments WHERE tournament_id IN ({marks})",
                 ids)
         con.commit()
+        ok = True
+        return dst
     finally:
-        con.close()
-    return dst
+        for handle in (con, dst_con, src_con):
+            if handle is not None:
+                handle.close()
+        if not ok:
+            dst.unlink(missing_ok=True)
 
 
 def export_field_snap(db_path: str | Path, date_from: str, date_to: str,
@@ -225,8 +253,9 @@ def export_field_snap(db_path: str | Path, date_from: str, date_to: str,
     """上游 stats_usage（钉口径）→ 场快照 JSON（{"meta":…, "data":[…]}）。
 
     meta 继承上游出口 meta 并钉 as_of（缺省 = 运行日）+ 签名 sig（task 158）；
-    返回写入的 dict。task 170：有 format 列时对 standard 副本调用
-    stats_usage，meta/sig 记录 format=standard。
+    返回写入的 dict。task 170：sqlite 且有 format 列时（过滤副本或确认
+    已是 standard-only）才在 meta/sig 记录 format=standard；jsonl 目录
+    与无 format 列的库未过滤，不误标。
     """
     stats_path: str | Path = db_path
     tmp_copy: Path | None = None
@@ -243,15 +272,17 @@ def export_field_snap(db_path: str | Path, date_from: str, date_to: str,
             tmp_copy.unlink(missing_ok=True)
     meta = dict(res.meta)
     meta["as_of"] = as_of or today_iso()
-    meta["format"] = FIELD_FORMAT
-    meta["sig"] = {
+    sig = {
         "window": [date_from, date_to],
         "n_qualified": qualified_count(db_path, date_from, date_to),
         "data_version": _sig_data_version(db_path),
         "content_sha256": qualified_content_sha256(
             db_path, date_from, date_to),
-        "format": FIELD_FORMAT,
     }
+    if _sqlite_has_format(db_path):
+        meta["format"] = FIELD_FORMAT
+        sig["format"] = FIELD_FORMAT
+    meta["sig"] = sig
     snap = {"meta": meta,
             "data": [r.model_dump(mode="json") for r in res.data]}
     Path(out).parent.mkdir(parents=True, exist_ok=True)

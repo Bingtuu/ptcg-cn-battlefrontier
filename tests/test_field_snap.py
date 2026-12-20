@@ -544,8 +544,64 @@ def test_export_无_format_列仍打开原路径(tmp_path, monkeypatch):
     snap = fs.export_field_snap(
         db_path, "2026-11-01", "2026-11-15", tmp_path / "snap.json")
     assert opened == [db_path]
-    assert snap["meta"]["format"] == "standard"
-    assert snap["meta"]["sig"]["format"] == "standard"
+    assert "format" not in snap["meta"]
+    assert "format" not in snap["meta"]["sig"]
+
+
+def test_export_jsonl_目录不误标_format(tmp_path, monkeypatch):
+    """jsonl dist 目录未做 format 过滤，不得把 meta/sig 标成 standard。"""
+    import battlefrontier.runner.field_snap as fs
+
+    dist = tmp_path / "dist"
+    dist.mkdir()
+    stub = _StubDb(_StubRes(
+        [{"group_key": "甲", "value": 0.5}],
+        {"n_tournaments": 2, "date_from": "2026-11-01",
+         "date_to": "2026-11-15"}))
+    monkeypatch.setattr(fs, "open_backend", lambda _p: stub)
+    monkeypatch.setattr(fs, "qualified_count", lambda *_a, **_k: 2)
+    monkeypatch.setattr(fs, "qualified_content_sha256", lambda *_a, **_k: "a" * 64)
+    monkeypatch.setattr(fs, "_sig_data_version", lambda _p: "jsonl_schema=1")
+    snap = fs.export_field_snap(
+        dist, "2026-11-01", "2026-11-15", tmp_path / "snap.json")
+    assert "format" not in snap["meta"]
+    assert "format" not in snap["meta"]["sig"]
+
+
+def test_write_standard_copy_异常不留临时文件(tmp_path, monkeypatch):
+    """backup 或剔除阶段抛错时，调用方拿不到路径，临时 .db 必须删掉。"""
+    import tempfile
+
+    import pytest
+
+    import battlefrontier.runner.field_snap as fs
+
+    db_path = _write_format_db(tmp_path / "up.db", [
+        {"tid": 1, "date": "2026-11-10", "format": "standard"},
+        {"tid": 2, "date": "2026-11-12", "format": "expanded"},
+    ])
+    created: list[str] = []
+    real_mkstemp = tempfile.mkstemp
+
+    def tracking_mkstemp(*args, **kwargs):
+        fd, name = real_mkstemp(*args, **kwargs)
+        created.append(name)
+        return fd, name
+
+    def boom_backup(*_args, **_kwargs):
+        raise sqlite3.OperationalError("backup failed")
+
+    monkeypatch.setattr(fs.tempfile, "mkstemp", tracking_mkstemp)
+    monkeypatch.setattr(fs, "_backup_sqlite", boom_backup)
+    stub = _StubDb(_StubRes([], {"n_tournaments": 0}))
+    monkeypatch.setattr(fs, "open_backend", lambda _p: stub)
+
+    with pytest.raises(sqlite3.OperationalError, match="backup failed"):
+        fs.export_field_snap(
+            db_path, "2026-11-01", "2026-11-15", tmp_path / "snap.json")
+
+    assert created
+    assert not Path(created[0]).exists()
 
 
 def test_probe_旧快照无_format_键不崩(tmp_path):

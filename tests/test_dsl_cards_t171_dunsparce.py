@@ -44,9 +44,9 @@ def friend_game(*, deck: tuple) -> object:
 
 
 def test_土龙弟弟_挂载印刷() -> None:
-    """池内印刷 CSV3C-098 精确挂载；仓内此前无同名文档。"""
+    """G 标「找朋友」同文 3 印刷精确挂载；其余异文印刷不入本档。"""
     assert DOC.card.name_group == "土龙弟弟"
-    assert "CSV3C-098" in DOC.card.card_ids
+    assert DOC.card.card_ids == ("CSV3C-098", "CSVH3aC-002", "CSVM2cC-008")
     effect = DOC.effects[0]
     assert effect.trigger == "on_attack" and effect.attack == "找朋友"
 

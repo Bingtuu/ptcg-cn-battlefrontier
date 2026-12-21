@@ -11,9 +11,12 @@
 # 「咬住 50」为白板固定伤害招式，无需 DSL 绑定。
 card:
   name_group: 土龙弟弟
-  # 池内印刷 CSV3C-098（v2 赛富豪 土龙节节 ×3）。同文本等价类其余印刷待本机
-  # db 归一化 text_raw 核对后补挂；本环境无 ptcg-cn.db，不猜其它 card_id。
-  card_ids: [CSV3C-098]
+  # 同文本等价类（db 归一化 text_raw 实测一致，2026-12-21）：G 标 3 印刷，
+  # 均 HP70、无特性、招式「找朋友」+「咬住 50」，且在当前 standard 合法集内。
+  # 池内印刷 CSV3C-098（v2 赛富豪 土龙节节 ×3）；另两张同文再录
+  # CSVH3aC-002（嗨皮组合改造包）/ CSVM2cC-008（大师战略卡组构筑套装 赛富豪ex）。
+  # 全库 name_full='土龙弟弟' 共 13 张，其余 10 张为异文（带特性或招式不同），不挂载。
+  card_ids: [CSV3C-098, CSVH3aC-002, CSVM2cC-008]
 effects:
   - trigger: on_attack
     attack: 找朋友

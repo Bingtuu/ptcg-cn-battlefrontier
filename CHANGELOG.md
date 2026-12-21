@@ -7,7 +7,7 @@
 
 ### Added
 
-- task 171 Step 1：`AttackDef.effect_text` 投影上游招式效果文本（默认 `""`，`None`/空白归一为空，去首尾空白）；新增土龙弟弟（CSV3C-098）DSL 档 `cards/土龙弟弟.yml`（「找朋友」：检索 1 张宝可梦入手 + 展示 + 重洗）。本步不收紧 `_is_pure_vanilla`。规格见 `tasks/task 171.md`。
+- task 171 Step 1：`AttackDef.effect_text` 投影上游招式效果文本（默认 `""`，`None`/空白归一为空，去首尾空白）；新增土龙弟弟 DSL 档 `cards/土龙弟弟.yml`（G 标「找朋友」同文 3 印刷 CSV3C-098 / CSVH3aC-002 / CSVM2cC-008：检索 1 张宝可梦入手 + 展示 + 重洗）。本步不收紧 `_is_pure_vanilla`。规格见 `tasks/task 171.md`。
 
 - 离线 GitHub Actions CI（`.github/workflows/ci.yml`）：push `main` 与 pull request 上跑 `ruff check` + `pytest`；不下载卡牌库、不装 `ptcgdb` / 可选 `torch`。依赖本机 `ptcg-cn.db`、`config/battlefrontier.local.yml`、`ptcgdb` 或 `torch` 的测试在资源缺失时干净 skip，资源在场时照常执行。共享守卫见 `tests/resource_guards.py`。
 

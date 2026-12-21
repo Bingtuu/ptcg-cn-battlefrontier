@@ -46,7 +46,7 @@ vanilla 异文本 = 同名已有 DSL 文档、本印刷未挂载（`classify_dsl
 - [x] `AttackDef.effect_text: str = ""`，既有构造与单测向后兼容。
 - [x] `carddef_from_db` 把上游 `attack.effect_text` 投影进去：`None` / 缺省 / 纯空白 → `""`，否则去首尾空白。
 - [x] 单测覆盖：带效果文本招式、纯白板招式、`AttackDef` 默认空字符串。
-- [x] 新增 `cards/土龙弟弟.yml`（挂载 CSV3C-098；招式绑定「找朋友」）；`dsl-check` 无 `--db` 通过。
+- [x] 新增 `cards/土龙弟弟.yml`（挂载同文 3 印刷 CSV3C-098 / CSVH3aC-002 / CSVM2cC-008；招式绑定「找朋友」）；`dsl-check` 通过。
 - [x] 单测：使用「找朋友」从牌库检索 1 张宝可梦加入手牌并重洗；牌库无宝可梦时干净空结算仍重洗、不崩。
 - [x] **不**改 `_is_pure_vanilla`；**不**改 `config/target-pool.v2.yml`；不动 PR #10；不发明权重。
 - [x] `ruff check .` 与 `python3 -m pytest -q` 全绿（缺本机库的测试按 #38 干净 skip）。
@@ -56,7 +56,7 @@ vanilla 异文本 = 同名已有 DSL 文档、本印刷未挂载（`classify_dsl
 - `AttackDef` 增加 `effect_text`，默认 `""`。引擎结算仍走 DSL `on_attack`，本字段只做数据投影，供后续豁免判定使用。
 - `carddef_from_db` 是生产路径上唯一从 SDK 构造 `AttackDef` 的地方；`engine/core.py` 的 `grant_attack` 构造保持默认空文本。
 - 土龙弟弟 DSL 对齐高级球 / 索财灵-小使者：`search_deck`（`filters: [pokemon]`，`choose: 1`，`destination: hand`）+ `reveal` + `shuffle_deck`。「选择…1张」从宽按检索统一 up-to 纪律（`min_choose=0`）。「咬住 50」白板，不绑 DSL。
-- 本环境无 `ptcg-cn.db`，同文本等价类只挂池内印刷 CSV3C-098；其余同文印刷待本机 db 核对后补挂，不猜 card_id。
+- 同文本等价类（Owner 本机 591MB `ptcg-cn.db` 核对，2026-12-21）：全库 `name_full='土龙弟弟'` 共 13 张。与 CSV3C-098 逐字节同文且 standard 合法的印刷共 3 张，全部挂入本档：`CSV3C-098`、`CSVH3aC-002`（嗨皮组合改造包）、`CSVM2cC-008`（大师战略卡组构筑套装 赛富豪ex）。其余 10 张为异文（带特性或招式不同），不挂载。
 
 ## Step 2 待拍板规格（本 PR 不做）
 
@@ -98,6 +98,7 @@ Step 2 仍不改池文件、不发明权重、不动 PR #10。
 - **Step 1 验证**（本环境无本机 `ptcg-cn.db`、无 `ptcgdb`、无 `torch`）：
   - `ruff check .` → All checks passed
   - `python3 -m pytest -q` → 2207 passed, 58 skipped
-  - `dsl-check cards/土龙弟弟.yml` → OK
+  - `dsl-check cards/*.yml` → 161/161 OK（无 `--db`；本环境无本机库）
 - 未改：`_is_pure_vanilla`、`config/target-pool.v2.yml`、PR #10。
-- 遗留：土龙弟弟同文本其它印刷待 db 核对补挂；Step 2 仙子伊布ex + 收紧豁免待 Owner 审批。
+- Owner 本机全量验收（2026-12-21）：`ruff` 0 错，`dsl-check --db` 161/161 OK，`pytest` 2263 passed / 2 skipped / 0 failed；「赛富豪 土龙节节」里的 CSV3C-098 已从 `pure_vanilla` 转为 `covered`。同文印刷 CSVH3aC-002 / CSVM2cC-008 已补挂。
+- 遗留：Step 2 仙子伊布ex + 收紧豁免待 Owner 审批。

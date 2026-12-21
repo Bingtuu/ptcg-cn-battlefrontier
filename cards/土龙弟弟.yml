@@ -1,0 +1,25 @@
+# 土龙弟弟（CSV3C-098，基础，无色）——G 标「找朋友」文本类
+# （同名多文本拆分：其余文本类未写，不在本文件挂载）
+# text_raw 原文：「【无】 找朋友
+# 选择自己牌库中的1张宝可梦，在给对手看过之后，加入手牌。并重洗牌库。
+#
+# 【无】【无】【无】 咬住 50」
+# 找朋友：search_deck 检索 1 张宝可梦（「选择…1张」从宽按检索统一 up-to 纪律，
+# min_choose=0）+ reveal（一期口径：仅落结构化事件流，对手可见视图不建模泄露——
+# 高级球 / 索财灵-小使者同口径）+ shuffle_deck（「并重洗牌库」）；牌库无宝可梦时
+# 空结算仍重洗。
+# 「咬住 50」为白板固定伤害招式，无需 DSL 绑定。
+card:
+  name_group: 土龙弟弟
+  # 池内印刷 CSV3C-098（v2 赛富豪 土龙节节 ×3）。同文本等价类其余印刷待本机
+  # db 归一化 text_raw 核对后补挂；本环境无 ptcg-cn.db，不猜其它 card_id。
+  card_ids: [CSV3C-098]
+effects:
+  - trigger: on_attack
+    attack: 找朋友
+    # 决策聚合锚点（task 022）：检索选牌为关键决策点
+    observe: [key_search]
+    actions:
+      - {action: search_deck, selector: own_deck, filters: [pokemon], choose: 1, destination: hand}
+      - {action: reveal, selector: own_hand, filters: [pokemon]}
+      - {action: shuffle_deck}

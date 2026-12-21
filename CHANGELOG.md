@@ -7,6 +7,8 @@
 
 ### Added
 
+- task 171 Step 1：`AttackDef.effect_text` 投影上游招式效果文本（默认 `""`，`None`/空白归一为空，去首尾空白）；新增土龙弟弟（CSV3C-098）DSL 档 `cards/土龙弟弟.yml`（「找朋友」：检索 1 张宝可梦入手 + 展示 + 重洗）。本步不收紧 `_is_pure_vanilla`。规格见 `tasks/task 171.md`。
+
 - 离线 GitHub Actions CI（`.github/workflows/ci.yml`）：push `main` 与 pull request 上跑 `ruff check` + `pytest`；不下载卡牌库、不装 `ptcgdb` / 可选 `torch`。依赖本机 `ptcg-cn.db`、`config/battlefrontier.local.yml`、`ptcgdb` 或 `torch` 的测试在资源缺失时干净 skip，资源在场时照常执行。共享守卫见 `tests/resource_guards.py`。
 
 - 邻域短清单（task 166）：`bfsim swap-search --list-only` 在调用方已经锁定的底板上，按合格场窗列出同 archetype 的印刷级一换一（`n_lists≥2`，`deck_id` 去重，默认 top-k=5、上限 8）以及 `--tech` 点名差，写出 `family_size` 与可选 prep 骨架（`--seed-start` 与 `--matrix-snap` 同进同退，每候选种子顺延 2000）。零对局、不调用 `run_swap_search`、清单不含胜率 / p 值 / 采纳字段。不带 `--list-only` 时 `--vs` / `--budget` 仍必填，搜索行为不变

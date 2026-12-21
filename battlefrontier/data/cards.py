@@ -51,6 +51,9 @@ def carddef_from_db(card) -> tuple[CardDef, list[str]]:
             cost=tuple(c.type for c in a.cost for _ in range(c.count)),
             damage=a.damage_base,
             damage_modifier=a.damage_modifier,
+            # 招式效果文本（task 171 Step 1）：上游 None / 缺省 → ""，去首尾空白。
+            # stub 测试卡可能无此字段，getattr 对齐 is_tera 等后加字段口径。
+            effect_text=(getattr(a, "effect_text", None) or "").strip(),
         )
         for a in (card.attacks or ())
     )

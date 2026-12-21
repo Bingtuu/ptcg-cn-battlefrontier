@@ -42,6 +42,9 @@ class AttackDef(FrozenModel):
     damage: int | None = None
     # 伤害修饰符（开放字符串：+/- /× 等，对齐 db damage_modifier；白板结算忽略，DSL 结算时用）
     damage_modifier: str | None = None
+    # 招式效果文本（对齐 db attacks[].effect_text；task 171 Step 1 投影。
+    # 默认空字符串保持既有构造兼容。本步不据此收紧纯白板豁免。）
+    effect_text: str = ""
 
 
 class CardDef(FrozenModel):

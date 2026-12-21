@@ -31,7 +31,8 @@ POPULATION_SOURCE = (
     "archetype_name 与底板相同、deck_id 排除底板、日期在窗内、rank > 0、"
     "decks.mapping_status='full'；"
     "权重侧与 QUALIFIED_WHERE 一致（basis=cn、division 为 master 或 NULL、"
-    "is_qual=0、is_team=0、static_weight IS NOT NULL）"
+    "is_qual=0、is_team=0、static_weight IS NOT NULL）；"
+    "有 tournaments.format 时只收 standard"
 )
 
 _TECH_RE = re.compile(
@@ -63,6 +64,14 @@ WHERE d.archetype_name = ?
   AND d.mapping_status = 'full'
   AND {_qualified_on("w")}
 """
+
+
+def _list_sql(conn: sqlite3.Connection) -> str:
+    """有 tournaments.format 时对照总体只收 standard（task 170）。"""
+    cols = {row[1] for row in conn.execute("PRAGMA table_info(tournaments)")}
+    if "format" not in cols:
+        return _LIST_SQL
+    return _LIST_SQL + "  AND t.format = 'standard'\n"
 
 
 def _connect_ro(db_path: str | Path) -> sqlite3.Connection:
@@ -103,7 +112,8 @@ def _load_base(conn: sqlite3.Connection, deck_id: str
 def _load_population(conn: sqlite3.Connection, archetype: str, deck_id: str,
                      date_from: str, date_to: str) -> dict[str, dict[str, int]]:
     ids = [str(r[0]) for r in _fetch(
-        conn, _LIST_SQL, (archetype, deck_id, date_from, date_to, "master", "cn"))]
+        conn, _list_sql(conn),
+        (archetype, deck_id, date_from, date_to, "master", "cn"))]
     return {did: _counts_of(conn, did) for did in ids}
 
 

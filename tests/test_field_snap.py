@@ -367,3 +367,369 @@ def test_probe_旧快照无内容签名_能力边界注记(tmp_path):
     assert status == "fresh"
     assert "签名一致" in detail
     assert "不保证内容未变" in detail
+
+
+# ── task 170：合格口径只保留 standard + 有表无 N 显式报告 ──────────
+
+def _write_format_db(path: Path, rows: list[dict], *,
+                     user_version: int = 3,
+                     with_appearances: bool = True,
+                     with_name: bool = True) -> str:
+    """带 tournaments.format 的夹具。rows 键：tid/date/format，可选
+    static_weight/is_qual/is_team/division/basis/name/n_appearances。"""
+    con = sqlite3.connect(path)
+    name_col = ", name TEXT" if with_name else ""
+    con.execute(
+        "CREATE TABLE tournaments (tournament_id INTEGER, date TEXT,"
+        f" format TEXT, division TEXT, is_qual INTEGER, is_team INTEGER{name_col})")
+    weight_name = ", name TEXT" if with_name else ""
+    con.execute(
+        "CREATE TABLE v_tournament_weights (tournament_id INTEGER, date TEXT,"
+        " basis TEXT, division TEXT, weight REAL, is_qual INTEGER,"
+        f" is_team INTEGER, static_weight REAL{weight_name})")
+    if with_appearances:
+        con.execute(
+            "CREATE TABLE deck_appearances (tournament_id INTEGER, deck_id TEXT)")
+    for row in rows:
+        tid = row["tid"]
+        date = row["date"]
+        fmt = row.get("format", "standard")
+        division = row.get("division", "master")
+        is_qual = row.get("is_qual", 0)
+        is_team = row.get("is_team", 0)
+        basis = row.get("basis", "cn")
+        weight = row.get("static_weight", 1.0)
+        name = row.get("name", f"赛{tid}")
+        if with_name:
+            con.execute(
+                "INSERT INTO tournaments VALUES (?,?,?,?,?,?,?)",
+                (tid, date, fmt, division, is_qual, is_team, name))
+            con.execute(
+                "INSERT INTO v_tournament_weights VALUES (?,?,?,?,?,?,?,?,?)",
+                (tid, date, basis, division, 1.0, is_qual, is_team, weight, name))
+        else:
+            con.execute(
+                "INSERT INTO tournaments VALUES (?,?,?,?,?,?)",
+                (tid, date, fmt, division, is_qual, is_team))
+            con.execute(
+                "INSERT INTO v_tournament_weights VALUES (?,?,?,?,?,?,?,?)",
+                (tid, date, basis, division, 1.0, is_qual, is_team, weight))
+        if with_appearances:
+            for i in range(int(row.get("n_appearances", 0))):
+                con.execute(
+                    "INSERT INTO deck_appearances VALUES (?,?)",
+                    (tid, f"deck-{tid}-{i}"))
+    con.execute(f"PRAGMA user_version={user_version}")
+    con.commit()
+    con.close()
+    return str(path)
+
+
+def test_qualified_count_排除_expanded(tmp_path):
+    from battlefrontier.runner.field_snap import qualified_count
+
+    db = _write_format_db(tmp_path / "up.db", [
+        {"tid": 1, "date": "2026-11-10", "format": "standard"},
+        {"tid": 2, "date": "2026-11-12", "format": "expanded"},
+        {"tid": 3, "date": "2026-11-15", "format": "standard"},
+    ])
+    assert qualified_count(db, "2026-11-01", "2026-11-15") == 2
+
+
+def test_content_sha256_排除_expanded(tmp_path):
+    from battlefrontier.runner.field_snap import qualified_content_sha256
+
+    mixed = _write_format_db(tmp_path / "mixed.db", [
+        {"tid": 1, "date": "2026-11-10", "format": "standard"},
+        {"tid": 2, "date": "2026-11-12", "format": "expanded"},
+        {"tid": 3, "date": "2026-11-15", "format": "standard"},
+    ])
+    standard_only = _write_format_db(tmp_path / "std.db", [
+        {"tid": 1, "date": "2026-11-10", "format": "standard"},
+        {"tid": 3, "date": "2026-11-15", "format": "standard"},
+    ])
+    assert (qualified_content_sha256(mixed, "2026-11-01", "2026-11-15")
+            == qualified_content_sha256(standard_only, "2026-11-01", "2026-11-15"))
+
+
+def test_probe_窗外仅新增_expanded_合格赛事_still_fresh(tmp_path):
+    db = _write_format_db(tmp_path / "up.db", [
+        {"tid": 1, "date": "2026-11-10", "format": "standard"},
+        {"tid": 2, "date": "2026-11-15", "format": "standard"},
+        {"tid": 9, "date": "2026-11-20", "format": "expanded"},
+    ])
+    status, detail = probe_field_freshness(
+        db, _write_sig_snap(tmp_path / "snap.json"))
+    assert status == "fresh"
+    assert "2026-11-20" not in detail
+
+
+def test_probe_窗外新增_standard_合格赛事_仍_stale(tmp_path):
+    db = _write_format_db(tmp_path / "up.db", [
+        {"tid": 1, "date": "2026-11-10", "format": "standard"},
+        {"tid": 2, "date": "2026-11-15", "format": "standard"},
+        {"tid": 9, "date": "2026-11-20", "format": "standard"},
+    ])
+    status, detail = probe_field_freshness(
+        db, _write_sig_snap(tmp_path / "snap.json"))
+    assert status == "stale"
+    assert "newer" in detail and "2026-11-20" in detail
+
+
+def test_轻量_fixture_无_format_列_计数与探针保持原口径(tmp_path):
+    from battlefrontier.runner.field_snap import qualified_count
+
+    db = _write_weights_db(tmp_path / "up.db", [
+        ("2026-11-10", "cn", "master"),
+        ("2026-11-15", "cn", "master"),
+    ])
+    assert qualified_count(db, "2026-11-01", "2026-11-15") == 2
+    status, _detail = probe_field_freshness(
+        db, _write_sig_snap(tmp_path / "snap.json"))
+    assert status == "fresh"
+
+
+def test_export_有_format_时打开剔除_expanded_的副本且不改上游(
+        tmp_path, monkeypatch):
+    import battlefrontier.runner.field_snap as fs
+
+    db_path = _write_format_db(tmp_path / "up.db", [
+        {"tid": 1, "date": "2026-11-10", "format": "standard"},
+        {"tid": 2, "date": "2026-11-12", "format": "expanded"},
+        {"tid": 3, "date": "2026-11-15", "format": "standard"},
+    ])
+    before = Path(db_path).read_bytes()
+    opened: list[str] = []
+    copy_formats: list[set[str]] = []
+    stub = _StubDb(_StubRes(
+        [{"group_key": "甲", "value": 0.5}],
+        {"n_tournaments": 2, "date_from": "2026-11-01",
+         "date_to": "2026-11-15"}))
+
+    def fake_open(path):
+        opened.append(str(path))
+        con = sqlite3.connect(path)
+        copy_formats.append(
+            {r[0] for r in con.execute("SELECT format FROM tournaments")})
+        con.close()
+        return stub
+
+    monkeypatch.setattr(fs, "open_backend", fake_open)
+    out = tmp_path / "snap.json"
+    snap = fs.export_field_snap(
+        db_path, "2026-11-01", "2026-11-15", out, as_of="2026-12-20")
+
+    assert opened and opened[0] != db_path
+    assert copy_formats == [{"standard"}]
+    assert Path(db_path).read_bytes() == before
+    assert snap["meta"]["format"] == "standard"
+    assert snap["meta"]["sig"]["format"] == "standard"
+    assert snap["meta"]["sig"]["n_qualified"] == 2
+
+
+def test_export_无_format_列仍打开原路径(tmp_path, monkeypatch):
+    import battlefrontier.runner.field_snap as fs
+
+    db_path, stub = _make_upstream(
+        tmp_path, [{"group_key": "甲", "value": 0.5}],
+        {"n_tournaments": 0, "date_from": "2026-11-01",
+         "date_to": "2026-11-15"})
+    opened: list[str] = []
+
+    def fake_open(path):
+        opened.append(str(path))
+        return stub
+
+    monkeypatch.setattr(fs, "open_backend", fake_open)
+    snap = fs.export_field_snap(
+        db_path, "2026-11-01", "2026-11-15", tmp_path / "snap.json")
+    assert opened == [db_path]
+    assert "format" not in snap["meta"]
+    assert "format" not in snap["meta"]["sig"]
+
+
+def test_export_jsonl_目录不误标_format(tmp_path, monkeypatch):
+    """jsonl dist 目录未做 format 过滤，不得把 meta/sig 标成 standard。"""
+    import battlefrontier.runner.field_snap as fs
+
+    dist = tmp_path / "dist"
+    dist.mkdir()
+    stub = _StubDb(_StubRes(
+        [{"group_key": "甲", "value": 0.5}],
+        {"n_tournaments": 2, "date_from": "2026-11-01",
+         "date_to": "2026-11-15"}))
+    monkeypatch.setattr(fs, "open_backend", lambda _p: stub)
+    monkeypatch.setattr(fs, "qualified_count", lambda *_a, **_k: 2)
+    monkeypatch.setattr(fs, "qualified_content_sha256", lambda *_a, **_k: "a" * 64)
+    monkeypatch.setattr(fs, "_sig_data_version", lambda _p: "jsonl_schema=1")
+    snap = fs.export_field_snap(
+        dist, "2026-11-01", "2026-11-15", tmp_path / "snap.json")
+    assert "format" not in snap["meta"]
+    assert "format" not in snap["meta"]["sig"]
+
+
+def test_write_standard_copy_异常不留临时文件(tmp_path, monkeypatch):
+    """backup 或剔除阶段抛错时，调用方拿不到路径，临时 .db 必须删掉。"""
+    import tempfile
+
+    import pytest
+
+    import battlefrontier.runner.field_snap as fs
+
+    db_path = _write_format_db(tmp_path / "up.db", [
+        {"tid": 1, "date": "2026-11-10", "format": "standard"},
+        {"tid": 2, "date": "2026-11-12", "format": "expanded"},
+    ])
+    created: list[str] = []
+    real_mkstemp = tempfile.mkstemp
+
+    def tracking_mkstemp(*args, **kwargs):
+        fd, name = real_mkstemp(*args, **kwargs)
+        created.append(name)
+        return fd, name
+
+    def boom_backup(*_args, **_kwargs):
+        raise sqlite3.OperationalError("backup failed")
+
+    monkeypatch.setattr(fs.tempfile, "mkstemp", tracking_mkstemp)
+    monkeypatch.setattr(fs, "_backup_sqlite", boom_backup)
+    stub = _StubDb(_StubRes([], {"n_tournaments": 0}))
+    monkeypatch.setattr(fs, "open_backend", lambda _p: stub)
+
+    with pytest.raises(sqlite3.OperationalError, match="backup failed"):
+        fs.export_field_snap(
+            db_path, "2026-11-01", "2026-11-15", tmp_path / "snap.json")
+
+    assert created
+    assert not Path(created[0]).exists()
+
+
+def test_probe_旧快照无_format_键不崩(tmp_path):
+    db = _write_format_db(tmp_path / "up.db", [
+        {"tid": 1, "date": "2026-11-10", "format": "standard"},
+        {"tid": 2, "date": "2026-11-15", "format": "standard"},
+    ])
+    status, detail = probe_field_freshness(
+        db, _write_sig_snap(tmp_path / "snap.json"))
+    assert status == "fresh"
+    assert "签名一致" in detail
+
+
+def _write_window_snap(path: Path, *, n_qualified: int = 2) -> Path:
+    snap = {"meta": {"date_from": "2026-11-01", "date_to": "2026-11-15",
+                     "sig": {"window": ["2026-11-01", "2026-11-15"],
+                             "n_qualified": n_qualified,
+                             "data_version": "user_version=3"}},
+            "data": []}
+    path.write_text(json.dumps(snap), encoding="utf-8")
+    return path
+
+
+def test_probe_有表无N_显式报告且_fresh_不改判定(tmp_path):
+    from battlefrontier.runner.field_snap import (
+        format_field_snap_probe,
+        probe_field_snap,
+    )
+
+    db = _write_format_db(tmp_path / "up.db", [
+        {"tid": 1, "date": "2026-11-10", "format": "standard",
+         "n_appearances": 8},
+        {"tid": 2, "date": "2026-11-15", "format": "standard",
+         "n_appearances": 8},
+        {"tid": 7, "date": "2026-11-12", "format": "standard",
+         "static_weight": None, "n_appearances": 16,
+         "name": "个人常规赛甲"},
+        {"tid": 8, "date": "2026-11-18", "format": "standard",
+         "static_weight": None, "n_appearances": 4,
+         "name": "个人常规赛乙"},
+    ])
+    result = probe_field_snap(db, _write_window_snap(tmp_path / "snap.json"))
+    assert result["status"] == "fresh"
+    pending = result["unweighted_with_lists"]
+    assert pending["count"] == 2
+    ids = {row["tournament_id"] for row in pending["tournaments"]}
+    assert ids == {7, 8}
+    by_id = {row["tournament_id"]: row for row in pending["tournaments"]}
+    assert by_id[7]["date"] == "2026-11-12"
+    assert by_id[7]["n_appearances"] == 16
+    assert by_id[7]["name"] == "个人常规赛甲"
+    text = format_field_snap_probe(result)
+    assert "有 2 场有牌表但无权重/人数，未进合格口径" in text
+    assert "个人常规赛甲" in text
+    status, detail = probe_field_freshness(
+        db, _write_window_snap(tmp_path / "snap2.json"))
+    assert status == "fresh"
+    assert "有 2 场有牌表但无权重/人数，未进合格口径" in detail
+
+
+def test_probe_零出场空预告不报有表无N(tmp_path):
+    from battlefrontier.runner.field_snap import probe_field_snap
+
+    db = _write_format_db(tmp_path / "up.db", [
+        {"tid": 1, "date": "2026-11-10", "format": "standard",
+         "n_appearances": 8},
+        {"tid": 2, "date": "2026-11-15", "format": "standard",
+         "n_appearances": 8},
+        {"tid": 9, "date": "2026-11-20", "format": "standard",
+         "static_weight": None, "n_appearances": 0,
+         "name": "空预告"},
+    ])
+    result = probe_field_snap(db, _write_window_snap(tmp_path / "snap.json"))
+    assert result["status"] == "fresh"
+    assert result["unweighted_with_lists"]["count"] == 0
+    assert result["unweighted_with_lists"]["tournaments"] == []
+
+
+def test_probe_expanded_有表无N_不进告警(tmp_path):
+    from battlefrontier.runner.field_snap import probe_field_snap
+
+    db = _write_format_db(tmp_path / "up.db", [
+        {"tid": 1, "date": "2026-11-10", "format": "standard",
+         "n_appearances": 8},
+        {"tid": 2, "date": "2026-11-15", "format": "standard",
+         "n_appearances": 8},
+        {"tid": 9, "date": "2026-11-12", "format": "expanded",
+         "static_weight": None, "n_appearances": 20,
+         "name": "开放赛制未加权"},
+    ])
+    result = probe_field_snap(db, _write_window_snap(tmp_path / "snap.json"))
+    assert result["status"] == "fresh"
+    assert result["unweighted_with_lists"]["count"] == 0
+
+
+def test_probe_缺_deck_appearances_不崩不误报(tmp_path):
+    from battlefrontier.runner.field_snap import probe_field_snap
+
+    db = _write_weights_db(tmp_path / "up.db", [
+        ("2026-11-10", "cn", "master"),
+        ("2026-11-15", "cn", "master"),
+    ])
+    con = sqlite3.connect(db)
+    con.execute("INSERT INTO v_tournament_weights "
+                "VALUES (99, '2026-11-12', 'cn', 'master', 1.0, 0, 0, NULL)")
+    con.commit()
+    con.close()
+    result = probe_field_snap(db, _write_window_snap(tmp_path / "snap.json"))
+    assert result["status"] == "fresh"
+    assert result["unweighted_with_lists"]["count"] == 0
+
+
+def test_cli_probe_有表无N_fresh_仍退出0(tmp_path, capsys):
+    from battlefrontier.cli import main as cli_main
+
+    db = _write_format_db(tmp_path / "up.db", [
+        {"tid": 1, "date": "2026-11-10", "format": "standard",
+         "n_appearances": 8},
+        {"tid": 2, "date": "2026-11-15", "format": "standard",
+         "n_appearances": 8},
+        {"tid": 7, "date": "2026-11-12", "format": "standard",
+         "static_weight": None, "n_appearances": 16,
+         "name": "个人常规赛甲"},
+    ])
+    snap = _write_window_snap(tmp_path / "snap.json")
+    rc = cli_main(["field-snap", "--probe", "--db", db, "--snap", str(snap)])
+    out = capsys.readouterr().out
+    assert rc == 0
+    assert "[fresh]" in out
+    assert "有 1 场有牌表但无权重/人数，未进合格口径" in out
+    assert "个人常规赛甲" in out

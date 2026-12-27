@@ -2,9 +2,9 @@
 
 判定与 check-deck 同源（classify_dsl 共用，deck_check 改调本模块）；
 只读装载产物做归类，零 Agent/DSL/引擎行为变更。strict 白名单 = 基本能量
-（引擎原生支持）+ vanilla 异文本（同名有文档，装载告警已有口径）+ 无文档
-纯白板卡面（无特性、招式全固定伤害——引擎原生结算语义无损，task 131 目标
-口径「影响语义的无文档卡」才拒绝）。
+（引擎原生支持）+ 未挂载的纯白板同名异文（无特性、无伤害修饰、招式效果文本
+为空）+ 无文档纯白板卡面（引擎原生结算语义无损）。未挂载且有效果的同名
+异文不得记成可放行的 vanilla，必须阻断。
 """
 
 from __future__ import annotations
@@ -21,12 +21,20 @@ DSL_VANILLA = "vanilla"
 DSL_NO_DOC = "no_doc"
 
 
-def classify_dsl(card_id: str, name: str, library: CardLibrary) -> str:
+def classify_dsl(card_id: str, name: str, library: CardLibrary,
+                 card_def: CardDef | None = None) -> str:
     """单卡 DSL 三态判定（与 check-deck 同一口径）：card_id 精确挂载 → covered；
-    未覆盖但同名存在效果文档 → vanilla（异文本印刷合法）；同名也无文档 → no_doc。"""
+    未覆盖但同名存在效果文档 → 仅当本印刷是纯白板时 vanilla 放行，有效果异文
+    阻断为 no_doc；同名也无文档 → no_doc。
+
+    card_def 缺省时保持旧三态（同名未挂载一律 vanilla），供只关心挂载关系的
+    调用方；覆盖率 / 体检 / 换卡关必须传入 card_def，避免有效果异文漏放行。
+    """
     if card_id in library:
         return DSL_COVERED
     if library.by_name(name):
+        if card_def is not None and not _is_pure_vanilla(card_def):
+            return DSL_NO_DOC
         return DSL_VANILLA
     return DSL_NO_DOC
 
@@ -53,12 +61,14 @@ class SideCoverage:
 
 
 def _is_pure_vanilla(card_def: CardDef) -> bool:
-    """无文档但卡面纯白板：宝可梦、无特性、全部招式固定伤害（无效果修饰）。
-    引擎按 db 招式名/伤害/费用原生结算，无 DSL 文档语义无损（不猜：训练家/
-    能量卡不走此豁免——其效果就是文档本身，缺失即丢语义）。"""
+    """无文档但卡面纯白板：宝可梦、无特性、全部招式固定伤害（无效果修饰）、
+    且每招 effect_text 去空白后为空。引擎按 db 招式名/伤害/费用原生结算，
+    无 DSL 文档语义无损（不猜：训练家/能量卡不走此豁免——其效果就是文档本身，
+    缺失即丢语义）。task 171 Step 2 起检查招式效果文本。"""
     return (card_def.supertype == Supertype.POKEMON
             and not card_def.has_ability
-            and all(a.damage_modifier is None for a in card_def.attacks))
+            and all(a.damage_modifier is None for a in card_def.attacks)
+            and all(not a.effect_text.strip() for a in card_def.attacks))
 
 
 def side_coverage(label: str, cards: list[CardDef],
@@ -72,7 +82,7 @@ def side_coverage(label: str, cards: list[CardDef],
     for card_id in sorted(agg, key=lambda k: agg[k][0].name):
         card_def, n = agg[card_id]
         entry = CoverEntry(count=n, name=card_def.name, card_id=card_id)
-        status = classify_dsl(card_id, card_def.name, library)
+        status = classify_dsl(card_id, card_def.name, library, card_def)
         if status == DSL_COVERED:
             covered.append(entry)
         elif status == DSL_VANILLA:

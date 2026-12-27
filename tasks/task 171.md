@@ -1,6 +1,6 @@
 # task 171 · 纯白板豁免漏检招式效果文本（两步）
 
-- 状态：Step 1 完成，Step 2 待 Owner 审批
+- 状态：Step 1 完成；Step 2 完成（2026-12-27 Owner 按建议批准）
 - 关联：task 131（`_is_pure_vanilla` 纯白板豁免）/ task 134（vanilla 异文本）/ task 139（索财灵-小使者拆档）/ task 154（v3 池评估，并行线）
 
 ## 背景
@@ -39,7 +39,7 @@ vanilla 异文本 = 同名已有 DSL 文档、本印刷未挂载（`classify_dsl
 ## 目标
 
 1. **Step 1（本 PR）**：投影 `AttackDef.effect_text`；补齐土龙弟弟（CSV3C-098）DSL 与单测；落盘本规格。不收紧 `_is_pure_vanilla`。
-2. **Step 2（后续 PR，等 Owner 审批）**：实现仙子伊布ex 引擎扩展与 DSL，再收紧 `_is_pure_vanilla` 检查 `effect_text`。
+2. **Step 2（2026-12-27 Owner 批准）**：实现仙子伊布ex 引擎扩展与 DSL，再收紧 `_is_pure_vanilla` 检查 `effect_text`，并收紧同名异文 vanilla 放行。
 
 ## Step 1 验收标准（测试清单）
 
@@ -58,33 +58,33 @@ vanilla 异文本 = 同名已有 DSL 文档、本印刷未挂载（`classify_dsl
 - 土龙弟弟 DSL 对齐高级球 / 索财灵-小使者：`search_deck`（`filters: [pokemon]`，`choose: 1`，`destination: hand`）+ `reveal` + `shuffle_deck`。「选择…1张」从宽按检索统一 up-to 纪律（`min_choose=0`）。「咬住 50」白板，不绑 DSL。
 - 同文本等价类（Owner 本机 591MB `ptcg-cn.db` 核对，2026-12-21）：全库 `name_full='土龙弟弟'` 共 13 张。与 CSV3C-098 逐字节同文且 standard 合法的印刷共 3 张，全部挂入本档：`CSV3C-098`、`CSVH3aC-002`（嗨皮组合改造包）、`CSVM2cC-008`（大师战略卡组构筑套装 赛富豪ex）。其余 10 张为异文（带特性或招式不同），不挂载。
 
-## Step 2 待拍板规格（本 PR 不做）
+## Step 2 验收标准（测试清单）
 
-Owner 审批后再开工。目标是在仙子伊布ex 可被 DSL 完整表达之后，再收紧纯白板判定，使 v2 池 11/11 strict 仍然全绿。
+Owner 2026-12-27 按建议批准。规则口径落入附录 A。
 
-### 仙子伊布ex（CSV9C-090）
+- [x] R1 选 A：受到「魔法魅惑」影响即挂 −100，即使 160 伤害被免疫或减为 0。
+- [x] R2 选 A：对齐皇冠蛋白石时效标记（撤退、进化保留；昏厥/回手/回库等离场消失）；附录 A 注明与 `docs/rules-manual.md` §5 撤退句的差异。
+- [x] R3 选 A：对手备战不足 2 只仍可宣言「天使石」；1 只回库 1 只，0 只该段 no-op。
+- [x] R4 选 A：仅招式实际使用成功才记入玩家级同名冷却；混乱反面不记入。
+- [x] 复制招式打出的伤害同样适用 −100。
+- [x] 新原语 `reduce_dealt_attack_damage`；扩展 `bounce_to_deck selector=opponent_bench`；`shuffle_deck selector=opponent_deck`；usage_gate `same_name_unused_last_own_turn`。
+- [x] `cards/仙子伊布ex.yml` 只挂 `CSV9C-090`、`CSV9.5C-076`、`CSV9.5C-233`、`CSV9.5C-234`；不挂 `30thC-059`。
+- [x] `_is_pure_vanilla` 追加每招 `effect_text.strip()` 为空。
+- [x] `classify_dsl`：未挂载同名印刷若有特性 / `damage_modifier` / 非空 `effect_text` → `no_doc` 阻断；纯白板（如波克比口径）仍可 `vanilla`。
+- [x] `swap-search` 仍拒绝同名异文换入（task 115）。
+- [x] 不改 `config/target-pool.v2.yml`；不补波克比 / 超梦ex / 其余缺口卡；不发明权重；不动 PR #10。
+- [ ] Owner 本机：`dsl-check --db` 与 v2 池 `test_v2池卡组_strict口径全覆盖`（本环境无 591MB 库则 skip）。
 
-需先核对上游 `text_raw` 原文，再定引擎扩展。审计给出的效果骨架：
+### 仙子伊布ex 实现要点
 
-1. **魔法魅惑 160**：对手下个回合，招式伤害 −100。现有减伤/时效件（如 `reduce_attack_damage`、`prevent_attack_damage`、皇冠蛋白石「下一个对手的回合」窗口）是否足够，须对照原文与附录 A 后裁决；不够再开扩展。
-2. **天使石**：将对手 2 只备战宝可梦连同附着卡放回牌库并重洗；若上个自己的回合使用过，则不能再用。回库需覆盖备战来源 + 附着能量/道具一并移动；「上个自己的回合使用过不能再用」是招式使用门或冷却，须对照现有 `usage_gate` / `lock_attack` / 回合戳口径，不猜。
+1. **魔法魅惑**：不改 `attack_shield`。新标记 `InPlayPokemon.dealt_attack_mod = (施加 turn, 施加方, 失效 turn, 减伤量)`，窗口算法同 opponent_next_turn。接入点 = 招式伤害三路径。
+2. **天使石**：对手备战整叠 + 附着能量/道具回**对手**牌库，再洗对手牌库。玩家级记录上一个自己回合使用成功的招式名。
 
-闸 1 / 闸 2 按既有 DSL 纪律走。引擎扩展若超出既有原语，先改 PRD / 附录 A 再写代码。
+## Step 2 范围外
 
-### 收紧 `_is_pure_vanilla`
-
-在仙子伊布ex 文档入库、v2 池不再依赖这两张误豁免之后：
-
-```text
-_is_pure_vanilla 追加：
-  all(not a.effect_text for a in card_def.attacks)
-```
-
-即：宝可梦、无特性、全部招式无 `damage_modifier`、**且全部招式 `effect_text` 为空**，才豁免。有任一招式效果文本而无 DSL 文档 → 阻断 strict。
-
-收紧后必须重跑 `test_v2池卡组_strict口径全覆盖`，确认 11/11。全库 4,533 张误豁免卡会从纯白板变为阻断或需补文档；池外影响面在 Step 2 用同一判定复扫后落档。
-
-Step 2 仍不改池文件、不发明权重、不动 PR #10。
+- 不改池文件、不发明权重、不动 PR #10、不解冻 task 167。
+- 不补波克比 `CSV4C-045`、超梦ex、其余 11 张卡。
+- 不把任何模拟结果锁成参赛表。
 
 ## 范围外（Step 1）
 
@@ -101,4 +101,14 @@ Step 2 仍不改池文件、不发明权重、不动 PR #10。
   - `dsl-check cards/*.yml` → 161/161 OK（无 `--db`；本环境无本机库）
 - 未改：`_is_pure_vanilla`、`config/target-pool.v2.yml`、PR #10。
 - Owner 本机全量验收（2026-12-21）：`ruff` 0 错，`dsl-check --db` 161/161 OK，`pytest` 2263 passed / 2 skipped / 0 failed；「赛富豪 土龙节节」里的 CSV3C-098 已从 `pure_vanilla` 转为 `covered`。同文印刷 CSVH3aC-002 / CSVM2cC-008 已补挂。
-- 遗留：Step 2 仙子伊布ex + 收紧豁免待 Owner 审批。
+- 遗留：Step 2 已在后续 PR 落地，见下节。
+
+## Step 2 结果与遗留
+
+- **Step 2 验证**（本环境无本机 `ptcg-cn.db`、无 `ptcgdb`、无 `torch`）：
+  - `ruff check .` → All checks passed
+  - `python3 -m pytest -q` → 2185 passed, 59 skipped
+  - `dsl-check cards/*.yml` → 162/162 OK（无 `--db`；本环境无本机库）
+- 未改：`config/target-pool.v2.yml`、PR #10。
+- Owner 合并前用真实库跑全量回归和 `dsl-check --db`，并确认 v2 池 11/11 strict。
+- 不归档到 `tasks/done/`，待 Owner 本机验收后再归档。

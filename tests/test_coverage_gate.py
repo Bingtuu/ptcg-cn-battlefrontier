@@ -30,14 +30,16 @@ def _lib(tmp_path, docs: dict[str, str]):
 
 
 def _card(cid: str, name: str, *, basic_energy: bool = False,
-          has_ability: bool = False, damage_modifier: str | None = None) -> CardDef:
+          has_ability: bool = False, damage_modifier: str | None = None,
+          effect_text: str = "") -> CardDef:
     supertype = Supertype.ENERGY if basic_energy else Supertype.POKEMON
     attacks = ()
-    if damage_modifier is not None:
+    if damage_modifier is not None or effect_text:
         from battlefrontier.engine.state import AttackDef
 
         attacks = (AttackDef(name="招式", cost=(), damage=10,
-                             damage_modifier=damage_modifier),)
+                             damage_modifier=damage_modifier,
+                             effect_text=effect_text),)
     return CardDef(card_id=cid, name=name, supertype=supertype,
                    is_basic_energy=basic_energy, has_ability=has_ability,
                    attacks=attacks)
@@ -54,6 +56,32 @@ def test_classify_dsl_三态(lib):
     assert classify_dsl("A-1", "甲", lib) == "covered"      # card_id 精确挂载
     assert classify_dsl("A-2", "甲", lib) == "vanilla"      # 同名有文档、本印刷未覆盖
     assert classify_dsl("B-1", "乙", lib) == "no_doc"       # 同名也无文档
+
+
+def test_classify_dsl_同名未挂载_有效果异文阻断(lib):
+    """未挂载同名印刷：有特性 / damage_modifier / 非空 effect_text → 不得 vanilla 放行。"""
+    ability = _card("A-ab", "甲", has_ability=True)
+    modifier = _card("A-mod", "甲", damage_modifier="×")
+    effectful = _card("A-fx", "甲", effect_text="造成额外效果。")
+    vanilla_blank = _card("A-blank", "甲")
+    assert classify_dsl("A-ab", "甲", lib, ability) == "no_doc"
+    assert classify_dsl("A-mod", "甲", lib, modifier) == "no_doc"
+    assert classify_dsl("A-fx", "甲", lib, effectful) == "no_doc"
+    # 纯白板同名未挂载仍可 vanilla 放行（如波克比 CSV9C-073「拍击 30」）
+    assert classify_dsl("A-blank", "甲", lib, vanilla_blank) == "vanilla"
+
+
+def test_classify_dsl_仙子伊布ex_异文印刷不因同名放行(tmp_path):
+    lib = _lib(tmp_path, {
+        "仙子伊布ex.yml": (
+            "card:\n  name_group: 仙子伊布ex\n"
+            "  card_ids: [CSV9C-090, CSV9.5C-076, CSV9.5C-233, CSV9.5C-234]\n"
+        ),
+    })
+    mounted = _card("CSV9C-090", "仙子伊布ex")
+    colorful = _card("30thC-059", "仙子伊布ex", effect_text="造成自己所有宝可梦身上附着的基本能量的属性种类数量×50伤害。")
+    assert classify_dsl("CSV9C-090", "仙子伊布ex", lib, mounted) == "covered"
+    assert classify_dsl("30thC-059", "仙子伊布ex", lib, colorful) == "no_doc"
 
 
 def test_side_coverage_三态归类与豁免拆分(lib):
@@ -81,6 +109,29 @@ def test_pure_vanilla_豁免边界(lib):
     cov = side_coverage("卡组 a", [trainer, fx], lib)
     assert {e.card_id for e in cov.no_doc} == {"T-1", "F-1"}
     assert cov.pure_vanilla == ()
+
+
+def test_pure_vanilla_招式效果文本非空不豁免(lib):
+    """task 171 Step 2：任一招式 effect_text 去空白后非空 → 不得纯白板豁免。"""
+    blank = _card("V-1", "白板丁")
+    spaced = _card("V-2", "空白文", effect_text="   ")
+    effectful = _card("V-3", "有效果", effect_text="抽1张卡。")
+    cov = side_coverage("卡组 a", [blank, spaced, effectful], lib)
+    assert {e.card_id for e in cov.pure_vanilla} == {"V-1", "V-2"}
+    assert {e.card_id for e in cov.no_doc} == {"V-3"}
+
+
+def test_side_coverage_同名有效果异文计入阻断不计入vanilla(lib):
+    effectful = _card("A-fx", "甲", effect_text="检索牌库。")
+    blank = _card("A-2", "甲")
+    cov = side_coverage("卡组 a", [effectful, blank], lib)
+    assert {e.card_id for e in cov.vanilla} == {"A-2"}
+    assert {e.card_id for e in cov.no_doc} == {"A-fx"}
+    assert strict_violations([cov]) == ["卡组 a：1 张 甲（A-fx）无 DSL 文档"]
+    text = format_coverage([cov])
+    assert "vanilla 异文本 1" in text
+    assert "阻断 1" in text
+    assert "A-fx" in text
 
 
 def test_strict_violations_vanilla与豁免项不阻断(lib):

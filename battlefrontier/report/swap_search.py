@@ -190,7 +190,7 @@ class SwapCandidate:
 def dsl_reject_reason(card_def: CardDef, library) -> str | None:
     """DSL 覆盖关（task 115 纪律）：covered → None（通过）；豁免（基本能量/纯白板，
     task 131 同源）→ None；其余拒绝并给 reason。library 为 CardLibrary。"""
-    status = classify_dsl(card_def.card_id, card_def.name, library)
+    status = classify_dsl(card_def.card_id, card_def.name, library, card_def)
     if status == DSL_COVERED:
         return None
     if status == DSL_VANILLA:

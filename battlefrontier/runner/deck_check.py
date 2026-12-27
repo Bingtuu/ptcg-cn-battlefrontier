@@ -60,7 +60,7 @@ def check_decklist(db_path: str, path: str | Path,
             resolved_id, rec = _resolve_decklist_entry(db, name, card_id)
             card_def, ws = carddef_from_db(rec)
             rep.warnings.extend(ws)
-            dsl = classify_dsl(resolved_id, name, lib)
+            dsl = classify_dsl(resolved_id, name, lib, card_def)
             rep.entries.append(DeckEntryCheck(
                 count=count, name=name, card_id=resolved_id,
                 supertype=card_def.supertype, dsl=dsl))

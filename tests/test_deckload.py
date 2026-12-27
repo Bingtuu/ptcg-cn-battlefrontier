@@ -195,6 +195,65 @@ def test_is_tera_owner_labels_defaults() -> None:
     assert card.labels == ()
 
 
+# ── task 171 Step 1：AttackDef.effect_text 投影 ─────────────────────────
+
+def test_attackdef_effect_text_defaults_empty() -> None:
+    """既有 AttackDef 构造不传 effect_text 时默认空字符串，向后兼容。"""
+    from battlefrontier.engine.state import AttackDef
+
+    atk = AttackDef(name="打击", cost=("无",), damage=20)
+    assert atk.effect_text == ""
+
+
+def _fake_attack(*, name: str, effect_text, damage=None, modifier=None):
+    from types import SimpleNamespace
+
+    return SimpleNamespace(
+        name=name,
+        cost=(SimpleNamespace(type="无", count=1),),
+        damage_base=damage,
+        damage_modifier=modifier,
+        effect_text=effect_text,
+    )
+
+
+def test_effect_text_projects_stripped_attack_text() -> None:
+    """带效果文本的招式：None 以外的 effect_text 去首尾空白后投影到 AttackDef。"""
+    from battlefrontier.data.cards import carddef_from_db
+
+    card, _ = carddef_from_db(_fake_card(attacks=(
+        _fake_attack(
+            name="找朋友",
+            damage=0,
+            effect_text="  选择自己牌库中的1张宝可梦，在给对手看过之后，加入手牌。并重洗牌库。  ",
+        ),
+        _fake_attack(name="咬住", damage=50, effect_text=""),
+    )))
+    friend, bite = card.attacks
+    assert friend.effect_text == "选择自己牌库中的1张宝可梦，在给对手看过之后，加入手牌。并重洗牌库。"
+    assert bite.effect_text == ""
+
+
+def test_effect_text_none_and_blank_become_empty() -> None:
+    """纯白板招式：effect_text 为 None / 缺省 / 纯空白 → 投影为空字符串。"""
+    from types import SimpleNamespace
+
+    from battlefrontier.data.cards import carddef_from_db
+
+    missing = SimpleNamespace(
+        name="撞击",
+        cost=(SimpleNamespace(type="无", count=1),),
+        damage_base=20,
+        damage_modifier=None,
+    )
+    card, _ = carddef_from_db(_fake_card(attacks=(
+        _fake_attack(name="空白", damage=10, effect_text=None),
+        _fake_attack(name="空格", damage=10, effect_text="   "),
+        missing,
+    )))
+    assert [a.effect_text for a in card.attacks] == ["", "", ""]
+
+
 
 # ── DSL 定义库（cards/）─────────────────────────────────────────────────
 

@@ -1,0 +1,16 @@
+# 宝可装置3.0（CSV10.5C-081，物品）——「之后加入手牌」逗号异文类
+# （同名多文本拆分：G 标「之后，加入手牌」类见 宝可装置3.0.yml。
+# dsl-check --db 归一化只去空白、不去标点，不能并进既有 card_ids。）
+# text_raw 原文：「查看自己牌库上方7张卡牌，选择其中1张支援者，在给对手看过之后加入手牌。将剩余的卡牌放回牌库并重洗牌库。」
+# 机制与 G 标档同构：search_deck top_n=7 rest=shuffle + reveal。
+card:
+  name_group: 宝可装置3.0
+  # 同文本等价类：CSV10.5C-081 与 SVP-484 逐字同文。SVP-484 当前出场 0 套，
+  # 挂上是为了同文印刷口径一致。不挂既有 G 标 5 印刷。
+  card_ids: [CSV10.5C-081, SVP-484]
+effects:
+  - trigger: on_play
+    observe: [key_search]
+    actions:
+      - {action: search_deck, selector: own_deck, filters: [trainer_supporter], choose: 1, destination: hand, args: {top_n: 7, rest: shuffle}}
+      - {action: reveal, selector: own_hand, filters: [trainer_supporter]}

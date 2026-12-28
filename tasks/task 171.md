@@ -73,6 +73,7 @@ Owner 2026-12-27 按建议批准。规则口径落入附录 A。
 - [x] `classify_dsl`：未挂载同名印刷若有特性 / `damage_modifier` / 非空 `effect_text` → `no_doc` 阻断；纯白板（如波克比口径）仍可 `vanilla`。
 - [x] `swap-search` 仍拒绝同名异文换入（task 115）。
 - [x] 不改 `config/target-pool.v2.yml`；不补波克比 / 超梦ex / 其余缺口卡；不发明权重；不动 PR #10。
+- [x] 真实库回归：赛富豪 `mik_moe:716219` 的宝可装置3.0 `CSV10.5C-081` 与索财灵 `SVP-105` 按印刷拆档挂载；同文 `SVP-484` 一并挂入宝可装置拆档。
 - [ ] Owner 本机：`dsl-check --db` 与 v2 池 `test_v2池卡组_strict口径全覆盖`（本环境无 591MB 库则 skip）。
 
 ### 仙子伊布ex 实现要点
@@ -107,8 +108,9 @@ Owner 2026-12-27 按建议批准。规则口径落入附录 A。
 
 - **Step 2 验证**（本环境无本机 `ptcg-cn.db`、无 `ptcgdb`、无 `torch`）：
   - `ruff check .` → All checks passed
-  - `python3 -m pytest -q` → 2185 passed, 59 skipped
-  - `dsl-check cards/*.yml` → 162/162 OK（无 `--db`；本环境无本机库）
+  - `python3 -m pytest -q` → 2189 passed, 59 skipped
+  - `dsl-check cards/*.yml` → 164/164 OK（无 `--db`；本环境无本机库）
+- 真实库回归补档：宝可装置3.0 `CSV10.5C-081` / 同文 `SVP-484`、索财灵 `SVP-105`。
 - 未改：`config/target-pool.v2.yml`、PR #10。
 - Owner 合并前用真实库跑全量回归和 `dsl-check --db`，并确认 v2 池 11/11 strict。
 - 不归档到 `tasks/done/`，待 Owner 本机验收后再归档。

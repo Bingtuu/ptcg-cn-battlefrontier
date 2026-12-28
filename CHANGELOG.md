@@ -9,6 +9,8 @@
 
 - task 171 Step 2：仙子伊布ex 三项引擎扩展与 DSL——`reduce_dealt_attack_damage`（魔法魅惑出伤 −100，标记 `dealt_attack_mod`）、`bounce_to_deck selector=opponent_bench`（天使石回对手牌库）、`shuffle_deck selector=opponent_deck`、玩家级 usage_gate `same_name_unused_last_own_turn`。新增 `cards/仙子伊布ex.yml`，只挂 CSV9C-090 / CSV9.5C-076 / CSV9.5C-233 / CSV9.5C-234。规则口径 R1–R4 与复制招式 −100 落入附录 A。规格见 `tasks/task 171.md`。
 
+- task 171 Step 2 真实库回归补档：`cards/宝可装置3.0-之后加入手牌.yml` 挂 CSV10.5C-081 / SVP-484（与 G 标档只差「之后」后一个逗号，归一化不去标点故拆档）；`cards/索财灵-呼朋引伴.yml` 挂 SVP-105（检索 1 张基础宝可梦放于备战 + 重洗）。用于恢复 v2 strict 覆盖，不改池文件。
+
 - task 171 Step 1：`AttackDef.effect_text` 投影上游招式效果文本（默认 `""`，`None`/空白归一为空，去首尾空白）；新增土龙弟弟 DSL 档 `cards/土龙弟弟.yml`（G 标「找朋友」同文 3 印刷 CSV3C-098 / CSVH3aC-002 / CSVM2cC-008：检索 1 张宝可梦入手 + 展示 + 重洗）。本步不收紧 `_is_pure_vanilla`。规格见 `tasks/task 171.md`。
 
 - 离线 GitHub Actions CI（`.github/workflows/ci.yml`）：push `main` 与 pull request 上跑 `ruff check` + `pytest`；不下载卡牌库、不装 `ptcgdb` / 可选 `torch`。依赖本机 `ptcg-cn.db`、`config/battlefrontier.local.yml`、`ptcgdb` 或 `torch` 的测试在资源缺失时干净 skip，资源在场时照常执行。共享守卫见 `tests/resource_guards.py`。

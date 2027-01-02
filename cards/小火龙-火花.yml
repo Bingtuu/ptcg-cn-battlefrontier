@@ -1,0 +1,13 @@
+# 小火龙（SVP-067，基础）——G 标「火花」文本类（task 171 M2）
+# text_raw 原文：
+# 【火】【火】 火花 40
+# 选择这只宝可梦身上附着的1个能量，放于弃牌区。
+card:
+  name_group: 小火龙
+  card_ids: [SVP-067, SVP-070]
+effects:
+  - trigger: on_attack
+    attack: 火花
+    actions:
+      - {action: damage, selector: opponent_active, args: {amount: 40}}
+      - {action: discard, selector: own_attached_energy, choose: 1}

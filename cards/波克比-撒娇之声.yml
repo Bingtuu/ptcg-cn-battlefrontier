@@ -1,0 +1,14 @@
+# 波克比（CSV4C-045，基础）——G 标「撒娇之声」文本类（task 171 M2）
+# text_raw 原文：
+# 【无】 撒娇之声 
+# 在不看正面的前提下选择对手1张手牌，查看该卡牌的正面后，放回对手牌库并重洗牌库。
+#
+# 【无】【无】 滚动冲撞 20
+card:
+  name_group: 波克比
+  card_ids: [CSV4C-045]
+effects:
+  - trigger: on_attack
+    attack: 撒娇之声
+    actions:
+      - {action: hand_disrupt, selector: opponent_hand}

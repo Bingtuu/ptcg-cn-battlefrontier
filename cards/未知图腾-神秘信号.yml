@@ -1,0 +1,13 @@
+# 未知图腾（30thC-060，基础）——J 标「神秘信号」文本类（task 171 M2）
+# text_raw 原文：
+# 【超】【超】 神秘信号 40
+# 如果对手的宝可梦受到这个招式的伤害而【昏厥】的话，则多拿取1张奖赏卡。
+card:
+  name_group: 未知图腾
+  card_ids: [30thC-060]
+effects:
+  - trigger: on_attack
+    attack: 神秘信号
+    actions:
+      - {action: prize_bonus, args: {amount: 1, scope: attack_ko}}
+      - {action: damage, selector: opponent_active, args: {amount: 40}}

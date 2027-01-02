@@ -1,0 +1,13 @@
+# 小火龙（CSV5C-014，基础）——G 标「高温冲撞」文本类（task 171 M2）
+# text_raw 原文：
+# 【火】 高温冲撞 30
+# 给这只宝可梦也造成10伤害。
+card:
+  name_group: 小火龙
+  card_ids: [CSV5C-014, SVP-098]
+effects:
+  - trigger: on_attack
+    attack: 高温冲撞
+    actions:
+      - {action: damage, selector: opponent_active, args: {amount: 30}}
+      - {action: damage, selector: self, args: {amount: 10}}

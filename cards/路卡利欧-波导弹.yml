@@ -1,0 +1,13 @@
+# 路卡利欧（30thP-040，1阶）——J 标「波导弹」文本类（task 171 M2）
+# text_raw 原文：
+# 【斗】【斗】【无】 波导弹 100
+# 给对手的1只备战宝可梦也造成60伤害。[备战宝可梦不计算弱点、抗性。]
+card:
+  name_group: 路卡利欧
+  card_ids: [30thP-040, 30thC-069]
+effects:
+  - trigger: on_attack
+    attack: 波导弹
+    actions:
+      - {action: damage, selector: opponent_active, args: {amount: 100}}
+      - {action: damage, selector: opponent_bench, choose: 1, args: {amount: 60}}

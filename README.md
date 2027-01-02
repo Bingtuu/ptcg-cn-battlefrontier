@@ -301,7 +301,7 @@ PYTHONIOENCODING=utf-8 .venv/Scripts/python.exe -X utf8 -m pytest -q
 
 ## 项目状态
 
-**当前焦点（PR #43 分支，尚未合入 main）= task 171 Step 2**：仙子伊布ex 引擎扩展与 DSL、收紧纯白板豁免与同名异文放行。合格口径只保留 `standard`。同名异文按印刷挂载；未挂载且带效果的同名印刷阻断，不得再按 vanilla 异文本放行。v2 11 套维持不扩池。PR #10 不动。详见 [STATUS.md](STATUS.md) 与 `tasks/task 171.md`。
+**当前焦点（task 171 M2 分支，尚未合入 main）= task 171 M2**：纯 YAML 补档 10 个新文件、15 个印刷，零引擎改动。PR #43（task 171 Step 2）已合入 `main` `fde2eb1`。合格口径只保留 `standard`。同名异文按印刷挂载；未挂载且带效果的同名印刷阻断。v2 11 套维持不扩池。PR #10 不动。真实库新失败基线 311（2026-11-01..12-12）/ 86（2026-12-01..12-12），本步目标剩余 162 / 46（尚未用真实库复算，不得写成已完成）。本步不含超梦ex `30thC-055`、伊布 `151C-133`、土龙弟弟 `CSV7C-161` 等引擎缺口。详见 [STATUS.md](STATUS.md) 与 `tasks/task 171.md`。
 
 **当前口径（对齐 [STATUS.md](STATUS.md)）**：产品定位已收窄并钉死为「**对局模拟 + 决策分析工具**」——模拟胜率是**自对局结果，不构成真实胜率预测**（v1/v2 双池格级 sim↔real 相关 ≈ 0，跨池 + 跨窗 + 低混因子图稳健，task 102/103 定量关闭）；对外宣称边界见 [claims register](docs/claims-register.md)（两层宣称 + 三态复活条件 + 使用守则，报告/校准/敏感性输出已内嵌限定语）。证据边界内全部路径闭环：
 

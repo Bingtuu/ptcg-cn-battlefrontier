@@ -7,6 +7,8 @@
 
 ### Added
 
+- task 171 M2：纯 YAML 补档 10 个新文件、15 个印刷（波克比 CSV4C-045、未知图腾 30thC-060、月亮伊布ex CSV9.5C-104 / CSV9.5C-239 / SVP-298、波克基古 CSV9C-074、路卡利欧 30thP-040 / 30thC-069、阿响的树才怪 CSV10C-101、小火龙 CSV5C-014 / SVP-098 与 SVP-067 / SVP-070、土龙弟弟 CSV10C-178、索财灵 30thC-067）。零引擎改动。卡档 164→174。规格见 `tasks/task 171.md`。
+
 - task 171 Step 2：仙子伊布ex 三项引擎扩展与 DSL——`reduce_dealt_attack_damage`（魔法魅惑出伤 −100，标记 `dealt_attack_mod`）、`bounce_to_deck selector=opponent_bench`（天使石回对手牌库）、`shuffle_deck selector=opponent_deck`、玩家级 usage_gate `same_name_unused_last_own_turn`。新增 `cards/仙子伊布ex.yml`，只挂 CSV9C-090 / CSV9.5C-076 / CSV9.5C-233 / CSV9.5C-234。规则口径 R1–R4 与复制招式 −100 落入附录 A。规格见 `tasks/task 171.md`。
 
 - task 171 Step 2 真实库回归补档：`cards/宝可装置3.0-之后加入手牌.yml` 挂 CSV10.5C-081 / SVP-484（与 G 标档只差「之后」后一个逗号，归一化不去标点故拆档）；`cards/索财灵-呼朋引伴.yml` 挂 SVP-105（检索 1 张基础宝可梦放于备战 + 重洗）。用于恢复 v2 strict 覆盖，不改池文件。

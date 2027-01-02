@@ -1,0 +1,21 @@
+# 月亮伊布ex（CSV9.5C-104，1阶）——H 标「月亮幻影」文本类（task 171 M2）
+# text_raw 原文：
+# 【恶】【无】【无】 月亮幻影 160
+# 令对手的战斗宝可梦陷入【混乱】状态。
+#
+# 【雷】【超】【恶】 缟玛瑙 
+# 将这只宝可梦身上附着的所有能量放于弃牌区，自己拿取1张奖赏卡。
+card:
+  name_group: 月亮伊布ex
+  card_ids: [CSV9.5C-104, CSV9.5C-239, SVP-298]
+effects:
+  - trigger: on_attack
+    attack: 月亮幻影
+    actions:
+      - {action: damage, selector: opponent_active, args: {amount: 160}}
+      - {action: apply_status, selector: opponent_active, args: {status: confused}}
+  - trigger: on_attack
+    attack: 缟玛瑙
+    actions:
+      - {action: discard, selector: own_attached_energy, count: all, args: {scope: self}}
+      - {action: take_extra_prize, args: {amount: 1}}

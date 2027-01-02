@@ -1,0 +1,13 @@
+# 波克基古（CSV9C-074，1阶）——H 标「吸取之吻」文本类（task 171 M2）
+# text_raw 原文：
+# 【无】【无】 吸取之吻 30
+# 回复这只宝可梦「30」HP。
+card:
+  name_group: 波克基古
+  card_ids: [CSV9C-074]
+effects:
+  - trigger: on_attack
+    attack: 吸取之吻
+    actions:
+      - {action: damage, selector: opponent_active, args: {amount: 30}}
+      - {action: heal, selector: own_active, args: {amount: 30}}

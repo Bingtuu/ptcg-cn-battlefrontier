@@ -165,8 +165,9 @@ def effects_by_name(library) -> dict:
     task 139：索财灵（连掷硬币 / 小使者）/ 雪童子（惊吓 / 冰砾）。
     task 171 Step 2：宝可装置3.0（G 标逗号类 / 「之后加入手牌」逗号异文类）；
     索财灵再拆「呼朋引伴」（SVP-105）。
+    task 171 M2：小火龙（烧光 / 高温冲撞 / 火花）、土龙弟弟（找朋友 / 交替）。
     """
-    KNOWN_MULTI_TEXT_GROUPS = {"火恐龙", "高级球", "裁判", "咕咕", "能量转移", "能量回收", "气球", "索财灵", "雪童子", "反击捕捉器", "宝可装置3.0"}
+    KNOWN_MULTI_TEXT_GROUPS = {"火恐龙", "高级球", "裁判", "咕咕", "能量转移", "能量回收", "气球", "索财灵", "雪童子", "反击捕捉器", "宝可装置3.0", "小火龙", "土龙弟弟"}
     docs = list({id(d): d for d in library.values()}.values())
     names = [d.card.name_group for d in docs]
     dupes = {n for n in names if names.count(n) > 1}

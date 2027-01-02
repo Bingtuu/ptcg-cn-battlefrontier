@@ -163,8 +163,10 @@ def effects_by_name(library) -> dict:
     再录拆分，D-070-3 预期同组多文档）。task 071：咕咕（三刺击 / 寂静之翼）同名异文本。
     task 134：能量转移（主类 / H6 异文本类）。
     task 139：索财灵（连掷硬币 / 小使者）/ 雪童子（惊吓 / 冰砾）。
+    task 171 Step 2：宝可装置3.0（G 标逗号类 / 「之后加入手牌」逗号异文类）；
+    索财灵再拆「呼朋引伴」（SVP-105）。
     """
-    KNOWN_MULTI_TEXT_GROUPS = {"火恐龙", "高级球", "裁判", "咕咕", "能量转移", "能量回收", "气球", "索财灵", "雪童子", "反击捕捉器"}
+    KNOWN_MULTI_TEXT_GROUPS = {"火恐龙", "高级球", "裁判", "咕咕", "能量转移", "能量回收", "气球", "索财灵", "雪童子", "反击捕捉器", "宝可装置3.0"}
     docs = list({id(d): d for d in library.values()}.values())
     names = [d.card.name_group for d in docs]
     dupes = {n for n in names if names.count(n) > 1}

@@ -100,6 +100,24 @@ def test_dsl_reject_no_doc_pokemon_rejected():
     assert dsl_reject_reason(card, lib) is not None
 
 
+def test_dsl_reject_effect_text_pokemon_not_exempt():
+    """招式带效果文本的无文档宝可梦不得按纯白板换入（task 171 Step 2）。"""
+    from battlefrontier.engine.state import AttackDef
+
+    lib = _StubLibrary()
+    card = basic("波克比").model_copy(update={
+        "attacks": (AttackDef(name="撒娇之声", cost=("无",), damage=None,
+                              effect_text="查看对手1张手牌。"),)})
+    assert dsl_reject_reason(card, lib) is not None
+
+
+def test_dsl_reject_same_name_blank_print_still_rejected():
+    """同名未挂载即使是纯白板，swap-search 仍拒绝（task 115 纪律不变）。"""
+    lib = _StubLibrary(names=["波克比"])
+    card = basic("波克比").model_copy(update={"card_id": "CSV9C-073"})
+    assert dsl_reject_reason(card, lib) is not None
+
+
 # ── 候选生成 + 过滤链（真实 db + 真实 DSL 库，集成）────────
 
 @pytest.fixture(scope="module")

@@ -1,0 +1,19 @@
+# 索财灵（SVP-105，基础，超属性）——「呼朋引伴」文本类
+# （同名多文本拆分：与 索财灵-小使者.yml / 索财灵-连掷硬币.yml 不是同一文本。）
+# text_raw 原文：「【无】 呼朋引伴
+# 选择自己牌库中的1张【基础】宝可梦，放于备战区。并重洗牌库。
+#
+# 【无】【无】 推打 20」
+# 呼朋引伴：search_deck basic_pokemon choose=1 destination=bench + shuffle_deck
+# （巢穴球同构；「选择…1张」从宽按检索统一 up-to 纪律，min_choose=0）。
+# 「推打 20」为白板固定伤害招式，无需 DSL 绑定。
+card:
+  name_group: 索财灵
+  card_ids: [SVP-105]
+effects:
+  - trigger: on_attack
+    attack: 呼朋引伴
+    observe: [key_search]
+    actions:
+      - {action: search_deck, selector: own_deck, filters: [basic_pokemon], choose: 1, destination: bench}
+      - {action: shuffle_deck}

@@ -422,7 +422,8 @@ class GameEngine:
             return self._main_actions(player)
         return []
 
-    def _usage_gate_banned(self, player: int, word: str) -> bool:
+    def _usage_gate_banned(self, player: int, word: str,
+                          attack_name: str | None = None) -> bool:
         """招式使用门求值（task 138 太乐巴戈斯ex 同盟打击「这个招式，在后攻玩家
         的最初回合无法使用」，D-138-1）——真 = 该招式此时不可宣言。
 
@@ -437,6 +438,12 @@ class GameEngine:
             return (
                 self.state.turn == 1 and player != self.state.first_player
             )
+        if word == "same_name_unused_last_own_turn":
+            # 天使石：「上一个自己的回合，如果自己的宝可梦使用了同名招式，则无法使用」
+            # 玩家级：换上另一只同名宝可梦仍受限。attack_name 缺省不猜、视为未锁。
+            if not attack_name:
+                return False
+            return attack_name in self.state.players[player].attacks_used_last_own_turn
         raise DslError(
             f"未知招式使用门 {word!r}（usage_gates 词表；不猜——"
             f"扩展请在 dsl/vocabularies.yml 登记并在 core._usage_gate_banned 求值）"
@@ -609,7 +616,8 @@ class GameEngine:
                 if (
                     bound is not None
                     and bound.usage_gate is not None
-                    and self._usage_gate_banned(player, bound.usage_gate)
+                    and self._usage_gate_banned(
+                        player, bound.usage_gate, attack.name)
                 ):
                     continue
                 # 有效招式费（task 026 WP5，D-WP5-4）：_effective_attack_cost 读 DSL
@@ -1190,6 +1198,27 @@ class GameEngine:
                 "active": _expire_shield(other.active) if other.active else None,
                 "bench": tuple(_expire_shield(m) for m in other.bench),
             }))
+        # 出伤减益（task 171 魔法魅惑）：标记在受影响的对手宝可梦上，窗口 =
+        # 施加方的「下一个对手的回合」。该对手回合结束时清除其场上到期标记。
+        holder = self.state.players[player]
+        if any(
+            m.dealt_attack_mod is not None
+            for m in ([holder.active] if holder.active else []) + list(holder.bench)
+        ):
+            def _expire_dealt(mon: InPlayPokemon) -> InPlayPokemon:
+                mark = mon.dealt_attack_mod
+                if (
+                    mark is not None
+                    and mark[2] == self.state.turn
+                    and mark[1] != player
+                ):
+                    return mon.model_copy(update={"dealt_attack_mod": None})
+                return mon
+
+            self._set_player(player, holder.model_copy(update={
+                "active": _expire_dealt(holder.active) if holder.active else None,
+                "bench": tuple(_expire_dealt(m) for m in holder.bench),
+            }))
         # task 120：回合末盘面快照（只动事件发射层；检查阶段前，回放可读性）。
         # _on_turn_end 会被回合结束路径 + 检查入口补调重复经过（同回合同玩家），
         # 以下「末位事件去重」保证每回合每人只发一条。
@@ -1468,7 +1497,7 @@ class GameEngine:
             # 招式使用门执行双保险（task 138，D-138-1）：正常路径已被枚举门拦截，
             # 此处拦截 apply 之外的直接驱动（对齐 suppress_tool 授予招式口径）
             if effect.usage_gate is not None and self._usage_gate_banned(
-                player, effect.usage_gate
+                player, effect.usage_gate, attack.name
             ):
                 raise IllegalActionError(
                     f"usage_gate {effect.usage_gate}：该招式此时不可使用"
@@ -1485,6 +1514,7 @@ class GameEngine:
                     self._on_turn_end(player)
                     self._start_pokemon_check(player)
                     return
+            self._record_attack_used(player, attack.name)
             self._emit("attack", player, name=atk.current.card.name, attack=attack.name)
             self._run_or_suspend(
                 player, source, effect_index, start=0, completion="attack",
@@ -1503,11 +1533,13 @@ class GameEngine:
         # task 152a 盖诺赛克特ex 防卫充能部分减伤泛化，D-152a-1）：命中 →
         # 伤害 −减伤量（全额防御哨兵 = 归零；满 HP 截顶/昏厥路径对 0 伤害
         # 自然 no-op；招式伤害瞬时记录仅 final>0 置位）
+        dmg = max(0, dmg - self._dealt_attack_reduction(atk))
         dmg = max(0, dmg - self._attack_damage_reduction(d.active, atk))
         # 满 HP 免昏厥截顶（task 069 WP2 皮卡丘ex 顽强之心，prevent_ko）
         dmg = self._survival_cap(defender, d.active, dmg)
         target = d.active.model_copy(update={"damage": d.active.damage + dmg})
         self._set_player(defender, d.model_copy(update={"active": target}))
+        self._record_attack_used(player, attack.name)
         self._emit("attack", player, name=atk.current.card.name, attack=attack.name,
                    damage=dmg, target=target.current.card.name)
         # 白蕾雅奖赏加成（task 026 WP5，D-WP5-2）：招式伤害落点对手战斗场 → 置瞬时记录，
@@ -2281,6 +2313,27 @@ class GameEngine:
         if len(shield) == 5:  # 全额防御（task 138 存量语义不变）
             return ATTACK_SHIELD_FULL_NEGATE
         return shield[5]
+
+    def _dealt_attack_reduction(self, attacker: InPlayPokemon | None) -> int:
+        """出伤减益判定（task 171 魔法魅惑）：攻击方身上 dealt_attack_mod 窗口命中
+        → 返回减伤量；否则 0。仅招式伤害经本守卫（白板 / DSL damage / copy_attack
+        白板复制）；伤害指示物不经。"""
+        if attacker is None or attacker.dealt_attack_mod is None:
+            return 0
+        _set_turn, set_player, expiry_turn, amount = attacker.dealt_attack_mod
+        s = self.state
+        if not (s.turn == expiry_turn and s.current_player != set_player):
+            return 0
+        return amount
+
+    def _record_attack_used(self, player: int, attack_name: str) -> None:
+        """记录玩家本回合实际使用成功的招式名（天使石玩家级冷却）。"""
+        p = self.state.players[player]
+        if attack_name in p.attacks_used_this_turn:
+            return
+        self._set_player(player, p.model_copy(update={
+            "attacks_used_this_turn": p.attacks_used_this_turn | {attack_name},
+        }))
 
     def _attack_damage_shielded(
         self, target: InPlayPokemon, attacker: InPlayPokemon | None,
@@ -3397,6 +3450,8 @@ class GameEngine:
             "stadium_used_this_turn": False,
             "abilities_used_this_turn": frozenset(),
             "shared_abilities_used_this_turn": frozenset(),
+            "attacks_used_last_own_turn": p.attacks_used_this_turn,
+            "attacks_used_this_turn": frozenset(),
             **({} if turn == 1 else {
                 "entered_play_this_turn": frozenset(),
                 "evolved_this_turn": frozenset(),

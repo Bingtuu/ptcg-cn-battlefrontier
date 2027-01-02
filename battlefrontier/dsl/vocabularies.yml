@@ -54,6 +54,7 @@ actions:
   - status_immunity         # 声明式：特殊状态免疫（task 134 咕咕 不眠：args.status=asleep 不会陷入睡眠，任何来源施加均在落点不适用；引擎 apply_status 落点守卫读声明，解释器不执行）
   - prevent_attack_damage   # 时效减伤（task 138 太乐巴戈斯ex 皇冠蛋白石：on_attack 写 attack_shield 标记，「下一个对手的回合」内来源命中（attacker_stage/except_attacker_type）的招式伤害归零；引擎招式伤害三路径读标记，对手回合结束清除，对齐 D-069-1 时点纪律）
   - reduce_attack_damage    # 时效部分减伤（task 152a 盖诺赛克特ex 防卫充能「-30」，D-152a-1：与 prevent_attack_damage 同款窗口/来源过滤，args.amount=减伤值必填——命中 = 招式伤害 −amount（下限 0）而非归零；写 6 元 attack_shield 标记（末位 = 减伤量），5 元全额防御语义存量不变；引擎招式伤害三路径同守）
+  - reduce_dealt_attack_damage  # 出伤减益（task 171 仙子伊布ex 魔法魅惑「-100」：标记落在受影响的对手宝可梦，下一个对手的回合其使用招式的伤害 −amount；不改 attack_shield）
   - take_extra_prize        # 立即拿取 N 张奖赏卡（task 152c 波克基斯 奇迹之吻，D-152c-1：走 core 拿奖赏路径口径——奖赏不足按剩余拿取、拿完即胜；args.amount 暂仅 1）
 
 # 选择器（作用对象）
@@ -130,6 +131,7 @@ limits:
 # 枚举点不可宣言；区别于 effect.condition「招式失败」——禁用时攻击机会不消耗）
 usage_gates:
   - second_player_first_turn  # 后攻玩家的最初回合（task 138 太乐巴戈斯ex 同盟打击；turn 计数仅在先攻方回合开始递增，故 turn==1 且行动方 != first_player 即后攻最初回合）
+  - same_name_unused_last_own_turn  # 上一个自己的回合己方宝可梦未使用同名招式（task 171 仙子伊布ex 天使石；玩家级，仅实际使用成功才记入）
 
 # 事件词（trigger_on_event 的 event 字段）
 events:

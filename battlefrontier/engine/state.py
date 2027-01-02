@@ -43,7 +43,7 @@ class AttackDef(FrozenModel):
     # 伤害修饰符（开放字符串：+/- /× 等，对齐 db damage_modifier；白板结算忽略，DSL 结算时用）
     damage_modifier: str | None = None
     # 招式效果文本（对齐 db attacks[].effect_text；task 171 Step 1 投影。
-    # 默认空字符串保持既有构造兼容。本步不据此收紧纯白板豁免。）
+    # 默认空字符串保持既有构造兼容。Step 2 起纯白板豁免要求本字段去空白后为空。）
     effect_text: str = ""
 
 
@@ -134,6 +134,12 @@ class InPlayPokemon(FrozenModel):
         tuple[int, int, int, int | None, tuple[str, ...]]
         | tuple[int, int, int, int | None, tuple[str, ...], int]
     ) | None = None
+    # 出伤减益标记（task 171 Step 2 仙子伊布ex 魔法魅惑）：
+    # reduce_dealt_attack_damage 写入 = (施加时 turn, 施加方 player, 失效 turn,
+    # 减伤量)。生效窗口同 attack_shield 的「下一个对手的回合」；命中后该宝可梦
+    # 自己使用招式（含 copy_attack）造成的招式伤害 −amount，下限 0。
+    # 撤退/进化随宝可梦保留，昏厥/回手/回库等离场消失。不改 attack_shield 元组含义。
+    dealt_attack_mod: tuple[int, int, int, int] | None = None
 
     @property
     def current(self) -> CardInstance:
@@ -280,6 +286,11 @@ class PlayerState(FrozenModel):
     # 不解锁），持有者回合结束（core._on_turn_end）清除；连续被锁刷新标记。
     # 物品打出枚举门控（core._main_actions），支援者/竞技场/道具附着/能量附着不受影响
     item_lock_mark: tuple[int, int] | None = None
+    # 玩家级招式使用记录（task 171 Step 2 仙子伊布ex 天使石）：本回合 / 上一个
+    # 自己的回合实际使用成功的招式名。混乱反面等「不算作使用了招式」不记入。
+    # 回合开始时 this → last 并清空 this。
+    attacks_used_this_turn: frozenset[str] = frozenset()
+    attacks_used_last_own_turn: frozenset[str] = frozenset()
 
     @model_validator(mode="after")
     def _zone_limits(self) -> PlayerState:

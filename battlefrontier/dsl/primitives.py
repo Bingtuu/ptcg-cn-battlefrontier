@@ -103,6 +103,8 @@ PRIMITIVE_ARGS: dict[str, frozenset[str]] = {
     "reduce_attack_damage": frozenset({
         "amount", "attacker_stage", "except_attacker_type", "timing",
     }),
+    # ── task 171 ────────────────────────────────────────────────
+    "reduce_dealt_attack_damage": frozenset({"amount", "timing"}),
     # ── task 152c ───────────────────────────────────────────────
     "take_extra_prize": frozenset({"amount"}),
 }
@@ -789,11 +791,24 @@ def _search_deck_distinct_split(
 
 @register("shuffle_deck")
 def _shuffle_deck(ctx: ExecutionContext, node: ActionNode, choice: tuple[int, ...] | None) -> dict[str, object]:
-    """重洗牌库（规则：检索牌库后必须洗牌）。"""
+    """重洗牌库（规则：检索牌库后必须洗牌）。缺省洗自己牌库；selector=opponent_deck
+    洗对手牌库（task 171 天使石：对手备战回库后重洗对手牌库）。"""
     _require_no_choose(node, "shuffle_deck")
-    p = ctx.player_state
-    ctx.set_player_state(p.model_copy(update={"deck": ctx.engine.rng.shuffle(p.deck)}))
-    return {"shuffled": len(p.deck)}
+    if node.selector in (None, "own_deck"):
+        p = ctx.player_state
+        ctx.set_player_state(p.model_copy(update={"deck": ctx.engine.rng.shuffle(p.deck)}))
+        return {"shuffled": len(p.deck)}
+    if node.selector == "opponent_deck":
+        opp_idx = 1 - ctx.player
+        opp = ctx.engine.state.players[opp_idx]
+        ctx.engine._set_player(opp_idx, opp.model_copy(update={
+            "deck": ctx.engine.rng.shuffle(opp.deck),
+        }))
+        return {"shuffled": len(opp.deck), "side": "opponent"}
+    raise DslError(
+        f"shuffle_deck 暂仅支持 selector=own_deck/opponent_deck 或缺省"
+        f"（收到 {node.selector!r}）"
+    )
 
 
 @register("recover_from_discard")
@@ -1513,6 +1528,10 @@ def _damage(ctx: ExecutionContext, node: ActionNode, choice: tuple[int, ...] | N
     # 效果）
     from battlefrontier.engine.core import ATTACK_SHIELD_FULL_NEGATE
 
+    dealt_cut = (
+        engine._dealt_attack_reduction(attacker)
+        if ctx.trigger == "on_attack" else 0
+    )
     reduction = (
         engine._attack_damage_reduction(target, attacker)
         if ctx.trigger == "on_attack" else 0
@@ -1537,6 +1556,9 @@ def _damage(ctx: ExecutionContext, node: ActionNode, choice: tuple[int, ...] | N
             weakness=ctx.engine._effective_weakness(ctx.player, target))
     else:
         final = amount
+    # 出伤减益（task 171 魔法魅惑）：攻击方自己使用招式的伤害 −amount
+    if not protected and dealt_cut:
+        final = max(0, final - dealt_cut)
     # 部分减伤（D-152a-1）：弱点/抗性结算后的 final 扣减（「所受到的招式的
     # 伤害『-30』」——减伤作用于实际受到值）
     if not protected and reduction:
@@ -2208,6 +2230,7 @@ def _apply_copied_attack(
     # 时效减伤（task 138 太乐巴戈斯ex 皇冠蛋白石全额归零，D-138-3；task 152a
     # 盖诺赛克特ex 防卫充能部分减伤泛化，D-152a-1）：复制招式同属「招式的
     # 伤害」，白板复制路径同守（对齐 _survival_cap 三接入点纪律）
+    dmg = max(0, dmg - engine._dealt_attack_reduction(attacker))
     dmg = max(0, dmg - engine._attack_damage_reduction(d.active, attacker))
     dmg = engine._survival_cap(opp_idx, d.active, dmg)
     engine._set_player(opp_idx, d.model_copy(update={
@@ -2617,20 +2640,71 @@ def _bounce(ctx: ExecutionContext, node: ActionNode, choice: tuple[int, ...] | N
     }
 
 
+def _bounce_opponent_bench_to_deck(
+    ctx: ExecutionContext, node: ActionNode, choice: tuple[int, ...] | None,
+) -> dict[str, object] | NeedChoice:
+    """对手备战整叠+附着物回对手牌库（task 171 天使石）。非昏厥、不拿奖赏、
+    不触发换上。选择数 = min(choose, 备战数)；备战 0 只 no-op。"""
+    if node.choose is None:
+        raise DslError("bounce_to_deck selector=opponent_bench 需要 choose=N")
+    engine = ctx.engine
+    opp_idx = 1 - ctx.player
+    opp = engine.state.players[opp_idx]
+    pool = tuple(m.current.iid for m in opp.bench)
+    if not pool:
+        return {"returned": [], "reason": "no_targets", "side": "opponent"}
+    n = min(node.choose, len(pool))
+    if choice is None:
+        return NeedChoice(pool="opponent_bench", min_choose=n, max_choose=n)
+    if len(choice) != n or any(iid not in pool for iid in choice):
+        raise DslError(
+            f"bounce_to_deck 需要恰好 {n} 只对手备战（收到 {choice!r}）"
+        )
+    returned_iids: list[int] = []
+    names: list[str] = []
+    for iid in choice:
+        opp = engine.state.players[opp_idx]
+        slot, idx, mon = engine._find_in_play(opp, iid)
+        if slot != "bench":
+            raise DslError("bounce_to_deck opponent_bench 目标不在备战区")
+        bundle = mon.stack + mon.attached_energy + (
+            (mon.attached_tool,) if mon.attached_tool is not None else ()
+        )
+        returned_iids.extend(c.iid for c in bundle)
+        names.append(mon.current.card.name)
+        opp = opp.model_copy(update={
+            "bench": opp.bench[:idx] + opp.bench[idx + 1:],
+            "deck": opp.deck + bundle,
+        })
+        engine._set_player(opp_idx, opp)
+    return {
+        "returned": returned_iids,
+        "from": "opponent_bench",
+        "names": names,
+        "side": "opponent",
+    }
+
+
 @register("bounce_to_deck")
-def _bounce_to_deck(ctx: ExecutionContext, node: ActionNode, choice: tuple[int, ...] | None) -> dict[str, object]:
+def _bounce_to_deck(ctx: ExecutionContext, node: ActionNode, choice: tuple[int, ...] | None) -> dict[str, object] | NeedChoice:
     """自身整叠+附着物回自己牌库（task 136 土龙节节 逃跑抽取「将这只宝可梦，
     以及放于其身上的所有卡牌，放回牌库」）：非昏厥离场——不触发昏厥/奖赏，
     特殊状态随离场消失（rules-manual §7.1 恢复途径）；战斗场来源处置同
     bounce 附录 A 决议：有备战 → 换上后继续当前主阶段（resume_after_promotes=
     (效果方, main)），无备战 → 场上无宝可梦判负（reason=no_pokemon）。
 
+    task 171 扩展 selector=opponent_bench：对手备战回对手牌库（天使石）。
     重洗不内建：由后续 shuffle_deck 节点表达（DSL 编写纪律，transform /
     recover_from_discard deck 去向先例）。牌库非公开放回即洗，无信息泄漏。
     """
+    if node.selector == "opponent_bench":
+        return _bounce_opponent_bench_to_deck(ctx, node, choice)
     _require_no_choose(node, "bounce_to_deck")
     if node.selector != "self":
-        raise DslError(f"bounce_to_deck 暂仅支持 selector=self（收到 {node.selector!r}）")
+        raise DslError(
+            f"bounce_to_deck 暂仅支持 selector=self/opponent_bench"
+            f"（收到 {node.selector!r}）"
+        )
     engine = ctx.engine
     mon = _find_source_mon(ctx)
     if mon is None:
@@ -3153,6 +3227,47 @@ def _reduce_attack_damage(ctx: ExecutionContext, node: ActionNode, choice: tuple
     return {
         "timing": timing, "amount": amount, "expiry_turn": expiry_turn,
         "attacker_stage": stage_word, "except_attacker_type": list(except_types),
+    }
+
+
+@register("reduce_dealt_attack_damage")
+def _reduce_dealt_attack_damage(
+    ctx: ExecutionContext, node: ActionNode, choice: tuple[int, ...] | None,
+) -> dict[str, object]:
+    """出伤减益（task 171 仙子伊布ex 魔法魅惑）：给受到本招式影响的对手战斗
+    宝可梦写 dealt_attack_mod。伤害是否造成不影响挂标记（R1：原文「影响」）。
+    目标已离场 → no-op。"""
+    _require_no_choose(node, "reduce_dealt_attack_damage")
+    if node.selector != "opponent_active":
+        raise DslError(
+            f"reduce_dealt_attack_damage 暂仅支持 selector=opponent_active"
+            f"（收到 {node.selector!r}）"
+        )
+    amount = node.args.get("amount")
+    if not isinstance(amount, int) or isinstance(amount, bool) or amount <= 0:
+        raise DslError(
+            f"reduce_dealt_attack_damage 的 amount 须为正 int（收到 {amount!r}）"
+        )
+    timing = node.args.get("timing")
+    if timing != "opponent_next_turn":
+        raise DslError(
+            f"reduce_dealt_attack_damage 的 timing 暂仅支持 opponent_next_turn"
+            f"（收到 {timing!r}；不猜）"
+        )
+    engine = ctx.engine
+    opp_idx = 1 - ctx.player
+    opp = engine.state.players[opp_idx]
+    if opp.active is None:
+        return {"marked": None, "reason": "no_targets"}
+    s = engine.state
+    expiry_turn = s.turn + (0 if ctx.player == s.first_player else 1)
+    marked = opp.active.model_copy(update={
+        "dealt_attack_mod": (s.turn, ctx.player, expiry_turn, amount),
+    })
+    engine._set_player(opp_idx, opp.model_copy(update={"active": marked}))
+    return {
+        "marked": marked.current.iid, "amount": amount,
+        "timing": timing, "expiry_turn": expiry_turn,
     }
 
 

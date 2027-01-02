@@ -1,0 +1,35 @@
+# 仙子伊布ex（CSV9C-090，1阶，超，ex）——H 标「魔法魅惑 / 天使石」文本类
+# （同名多文本拆分：J 标「多彩和弦」异文不在本文件挂载）
+# text_raw 原文：「【超】【无】【无】 魔法魅惑 160
+# 在下一个对手的回合，受到这个招式影响的宝可梦所使用的招式的伤害「-100」。
+#
+# 【超】【超】【无】 天使石
+# 选择对手的2只备战宝可梦，将那2只宝可梦，以及放于其身上的所有卡牌，放回牌库并重洗牌库。
+# 在上一个自己的回合，如果自己的宝可梦使用了「天使石」的话，则无法使用这个招式。」
+# 魔法魅惑：damage 160 + reduce_dealt_attack_damage（task 171 Step 2）——
+# 标记落在受到该招式影响的对手战斗宝可梦；窗口 = opponent_next_turn；
+# 出伤 −100 下限 0；只减招式伤害。R1：伤害被免疫或归零仍挂标记（原文「影响」）。
+# R2：撤退/进化随宝可梦保留，昏厥/回手/回库等离场消失（对齐皇冠蛋白石时效标记；
+# 与 rules-manual §5 撤退「身上附加的效果消除」句存在差异，附录 A 已注明待复核）。
+# 复制招式打出的伤害同样适用 -100。
+# 天使石：bounce_to_deck opponent_bench choose=2 + shuffle_deck opponent_deck。
+# R3：备战不足 2 只仍可宣言；1 只回库 1 只，0 只该段 no-op。回库不是昏厥，不给奖赏。
+# R4：usage_gate=same_name_unused_last_own_turn——仅招式实际使用成功才记入
+# 玩家级同名冷却；混乱反面等「不算作使用了招式」的失败不记入。
+card:
+  name_group: 仙子伊布ex
+  # 同文本等价类：CSV9C-090 与 CSV9.5C-076 / CSV9.5C-233 / CSV9.5C-234
+  # 逐字节同文且 standard 合法。异文印刷 30thC-059（「多彩和弦」）不挂载。
+  card_ids: [CSV9C-090, CSV9.5C-076, CSV9.5C-233, CSV9.5C-234]
+effects:
+  - trigger: on_attack
+    attack: 魔法魅惑
+    actions:
+      - {action: damage, selector: opponent_active, args: {amount: 160}}
+      - {action: reduce_dealt_attack_damage, selector: opponent_active, args: {amount: 100, timing: opponent_next_turn}}
+  - trigger: on_attack
+    attack: 天使石
+    usage_gate: same_name_unused_last_own_turn
+    actions:
+      - {action: bounce_to_deck, selector: opponent_bench, choose: 2}
+      - {action: shuffle_deck, selector: opponent_deck}

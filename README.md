@@ -301,6 +301,8 @@ PYTHONIOENCODING=utf-8 .venv/Scripts/python.exe -X utf8 -m pytest -q
 
 ## 项目状态
 
+**当前焦点（PR #43 分支，尚未合入 main）= task 171 Step 2**：仙子伊布ex 引擎扩展与 DSL、收紧纯白板豁免与同名异文放行。合格口径只保留 `standard`。同名异文按印刷挂载；未挂载且带效果的同名印刷阻断，不得再按 vanilla 异文本放行。v2 11 套维持不扩池。PR #10 不动。详见 [STATUS.md](STATUS.md) 与 `tasks/task 171.md`。
+
 **当前口径（对齐 [STATUS.md](STATUS.md)）**：产品定位已收窄并钉死为「**对局模拟 + 决策分析工具**」——模拟胜率是**自对局结果，不构成真实胜率预测**（v1/v2 双池格级 sim↔real 相关 ≈ 0，跨池 + 跨窗 + 低混因子图稳健，task 102/103 定量关闭）；对外宣称边界见 [claims register](docs/claims-register.md)（两层宣称 + 三态复活条件 + 使用守则，报告/校准/敏感性输出已内嵌限定语）。证据边界内全部路径闭环：
 
 - **validity 线终局**（097–107）：MCTS 预算 no-go 封顶（27h/600 局）；窄刀时代收官（088–101，16 大格归因全闭环）；报告层单调校准证伪（102）；赛制混因排除（103，低混因子图 12 格 Pearson −0.010）；对齐窗重验 R3「不可验证（供给约束）」（105→107：上游 2026 年起 GHI 赛事 pairings 结构性断档，预注册 RUN 协议 + 双 sentinel 值守保留）。

@@ -7,6 +7,10 @@
 
 ### Added
 
+- task 171 Step 2：仙子伊布ex 三项引擎扩展与 DSL——`reduce_dealt_attack_damage`（魔法魅惑出伤 −100，标记 `dealt_attack_mod`）、`bounce_to_deck selector=opponent_bench`（天使石回对手牌库）、`shuffle_deck selector=opponent_deck`、玩家级 usage_gate `same_name_unused_last_own_turn`。新增 `cards/仙子伊布ex.yml`，只挂 CSV9C-090 / CSV9.5C-076 / CSV9.5C-233 / CSV9.5C-234。规则口径 R1–R4 与复制招式 −100 落入附录 A。规格见 `tasks/task 171.md`。
+
+- task 171 Step 2 真实库回归补档：`cards/宝可装置3.0-之后加入手牌.yml` 挂 CSV10.5C-081 / SVP-484（与 G 标档只差「之后」后一个逗号，归一化不去标点故拆档）；`cards/索财灵-呼朋引伴.yml` 挂 SVP-105（检索 1 张基础宝可梦放于备战 + 重洗）。用于恢复 v2 strict 覆盖，不改池文件。
+
 - task 171 Step 1：`AttackDef.effect_text` 投影上游招式效果文本（默认 `""`，`None`/空白归一为空，去首尾空白）；新增土龙弟弟 DSL 档 `cards/土龙弟弟.yml`（G 标「找朋友」同文 3 印刷 CSV3C-098 / CSVH3aC-002 / CSVM2cC-008：检索 1 张宝可梦入手 + 展示 + 重洗）。本步不收紧 `_is_pure_vanilla`。规格见 `tasks/task 171.md`。
 
 - 离线 GitHub Actions CI（`.github/workflows/ci.yml`）：push `main` 与 pull request 上跑 `ruff check` + `pytest`；不下载卡牌库、不装 `ptcgdb` / 可选 `torch`。依赖本机 `ptcg-cn.db`、`config/battlefrontier.local.yml`、`ptcgdb` 或 `torch` 的测试在资源缺失时干净 skip，资源在场时照常执行。共享守卫见 `tests/resource_guards.py`。
@@ -48,6 +52,8 @@
 - claims register（task 104）：产品宣称两层（可宣称/不可宣称）+ 使用守则
 
 ### Changed
+
+- task 171 Step 2：收紧 `_is_pure_vanilla`（每招 `effect_text` 去空白后须为空）与 `classify_dsl` 同名异文口径（未挂载且有效果的同名印刷不得 vanilla 放行，改为 no_doc 阻断；纯白板同名未挂载仍可 vanilla）。`swap-search` 仍拒绝一切同名未挂载印刷。
 
 - field-snap 合格口径只保留 `standard`，探针显式报告有表无 N（task 170，Owner 2026-12-20 拍板）：有 `tournaments.format` 时，probe / 签名（`n_qualified`、`content_sha256`、latest）与导出同口径排除 `expanded`；无 format 列的轻量 fixture 干净退化。`stats_usage` 无 format 参数，导出只读备份上游库，仅在临时副本上剔除 expanded 后再调用钉口径 `stats_usage`，不改上游、不发明权重。sqlite 且有 format 列时新快照 `meta.format` 与 `sig.format` 记 `"standard"`；jsonl 目录与无 format 列的库未过滤，不误标。旧快照缺键时 probe 不崩。导出副本失败时删除临时文件。`QUALIFIED_WHERE` 原句不动。`--probe` 对 `date >=` 快照起点、有牌表但 `static_weight IS NULL` 的 standard 个人常规赛明示「有 X 场有牌表但无权重/人数，未进合格口径」及明细；0 出场空预告不报；fresh / stale 与退出码 0 / 3 不变。短清单对照总体在有 format 列时同样只收 standard
 - `bfsim pairings` 查询路径取消静默日历默认窗：`--date-from` 与 `--date-to` 不再在省略时套用 `2025-04-11`..`2025-08-31`（原先回落到 `calibration.py` 的 M6 真实侧常量）。两者必须同时显式给出，缺任一端退出码 1，不查库、不打印对阵报告、不写对阵包；没有换成新的写死窗，也没有滚动默认。显式传入的窗口（含手写的那一对）仍原样查询。`--help` 不读取这两个参数。`calibration` 命令的钉死窗口不改

@@ -1,0 +1,21 @@
+# 阿响的树才怪（CSV10C-101，基础）——I 标「包围」文本类（task 171 M2）
+# text_raw 原文：
+# 【斗】 包围 20
+# 在下一个对手的回合，受到这个招式影响的宝可梦无法撤退。
+#
+# 【无】【无】 试图模仿 
+# 抛掷1次硬币，如果为正面，则选择对手战斗宝可梦所拥有的1个招式，作为这个招式使用。
+card:
+  name_group: 阿响的树才怪
+  card_ids: [CSV10C-101]
+effects:
+  - trigger: on_attack
+    attack: 包围
+    actions:
+      - {action: damage, selector: opponent_active, args: {amount: 20}}
+      - {action: lock_retreat, selector: opponent_active}
+  - trigger: on_attack
+    attack: 试图模仿
+    actions:
+      - {action: coin_flip}
+      - {action: copy_attack, selector: opponent_active_attack, choose: 1, condition: if_flip_heads}

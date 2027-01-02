@@ -1,6 +1,6 @@
-# task 171 · 纯白板豁免漏检招式效果文本（两步）
+# task 171 · 纯白板豁免漏检招式效果文本（两步）+ M2 纯 YAML 补档
 
-- 状态：Step 1 完成；Step 2 完成（2026-12-27 Owner 按建议批准）
+- 状态：Step 1 完成；Step 2 完成（2026-12-27 Owner 按建议批准；PR #43 已合入 `main` `fde2eb1`）；M2 进行中（尚未合入 main）
 - 关联：task 131（`_is_pure_vanilla` 纯白板豁免）/ task 134（vanilla 异文本）/ task 139（索财灵-小使者拆档）/ task 154（v3 池评估，并行线）
 
 ## 背景
@@ -114,3 +114,38 @@ Owner 2026-12-27 按建议批准。规则口径落入附录 A。
 - 未改：`config/target-pool.v2.yml`、PR #10。
 - Owner 合并前用真实库跑全量回归和 `dsl-check --db`，并确认 v2 池 11/11 strict。
 - 不归档到 `tasks/done/`，待 Owner 本机验收后再归档。
+- PR #43 已合入 `main` `fde2eb1`。
+
+## M2 纯 YAML 补档（尚未合入 main）
+
+范围：只新增 10 个 `cards/*.yml`，挂载 15 个印刷；已有卡档不改；零引擎改动；不改池、不扩池、不发明权重、不动 task 167 冻结家族、不动 PR #10。合格口径只保留 standard。v2 11 套维持不扩池。
+
+新文件与挂载：
+
+| 文件 | 印刷 |
+|---|---|
+| `cards/波克比-撒娇之声.yml` | CSV4C-045 |
+| `cards/未知图腾-神秘信号.yml` | 30thC-060 |
+| `cards/月亮伊布ex-月亮幻影.yml` | CSV9.5C-104、CSV9.5C-239、SVP-298 |
+| `cards/波克基古-吸取之吻.yml` | CSV9C-074 |
+| `cards/路卡利欧-波导弹.yml` | 30thP-040、30thC-069 |
+| `cards/阿响的树才怪-包围.yml` | CSV10C-101 |
+| `cards/小火龙-高温冲撞.yml` | CSV5C-014、SVP-098 |
+| `cards/小火龙-火花.yml` | SVP-067、SVP-070 |
+| `cards/土龙弟弟-交替.yml` | CSV10C-178 |
+| `cards/索财灵-多走走.yml` | 30thC-067 |
+
+真实库新失败基线（Step 2 之前 `main` `e637aa4` 通过、PR #43 `d24b4bc` 失败）：
+
+| 窗口 | 基线新失败 | M2 目标剩余 |
+|---|---:|---:|
+| 2026-11-01..12-12 | 311 | 162 |
+| 2026-12-01..12-12 | 86 | 46 |
+
+本环境无真实库，上表剩余是目标，不是已完成复算。主会话合并前用同一真实库复验 `dsl-check --db` 174/174 与两窗剩余失败。
+
+本步未包含剩余引擎缺口：超梦ex `30thC-055`（及同文 `30thC-128` / `30thC-134`）、伊布 `151C-133`「多彩亲友」、土龙弟弟「挖洞」`CSV7C-161`（及同文 `CSV9.5C-143` / `CSVH6aC-003`）、索财灵「躲入箱中」`CSVH1C-024`、小火龙 `30thP-002`、伊布 `CSV8C-166` / `CSV7C-157`。暖暖猪 `30thP-014` 与小火龙「火花」同文但不挂载。
+
+上游数据差异（不在本 PR 改引擎/库）：月亮伊布ex `SVP-298` 的 `rule_box_type=null`、`has_rule_box=0`、`prize_cards=1`，与同文 `CSV9.5C-104` / `CSV9.5C-239` 的 ex / 2 奖赏不一致。
+
+`tests/helpers.py` 的 `KNOWN_MULTI_TEXT_GROUPS` 只新增「小火龙」「土龙弟弟」。波克比白板 `CSV9C-073` 在同名文档出现后分类为 `vanilla`，strict 仍放行，swap-search 拒绝。

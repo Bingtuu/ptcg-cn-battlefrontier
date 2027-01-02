@@ -1,0 +1,15 @@
+# 索财灵（30thC-067，基础）——J 标「多走走」文本类（task 171 M2）
+# text_raw 原文：
+# 【无】 多走走 
+# 抛掷1次硬币，如果为正面，则选择自己牌库中任意1张卡牌，加入手牌。并重洗牌库。
+card:
+  name_group: 索财灵
+  card_ids: [30thC-067]
+effects:
+  - trigger: on_attack
+    attack: 多走走
+    observe: [key_search]
+    actions:
+      - {action: coin_flip}
+      - {action: search_deck, selector: own_deck, choose: 1, destination: hand, condition: if_flip_heads}
+      - {action: shuffle_deck, condition: if_flip_heads}

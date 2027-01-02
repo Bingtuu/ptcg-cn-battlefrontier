@@ -1,0 +1,14 @@
+# 土龙弟弟（CSV10C-178，基础）——I 标「交替」文本类（task 171 M2）
+# text_raw 原文：
+# 【无】 交替 
+# 将这只宝可梦与备战宝可梦互换。
+#
+# 【无】【无】 冲撞 20
+card:
+  name_group: 土龙弟弟
+  card_ids: [CSV10C-178]
+effects:
+  - trigger: on_attack
+    attack: 交替
+    actions:
+      - {action: switch, selector: own_bench, choose: 1}
